@@ -2,7 +2,7 @@ import type { Armazem, Alteracao } from './armazem';
 import { ErroArmazem } from './armazem';
 import { lerYaml, textoYaml, type Dados } from './conteudo';
 import { config, ficheirosPaginas } from './config';
-import { t, type LinguaPainel } from '../i18n';
+import { nomeLingua, t, type LinguaPainel } from '../i18n';
 
 /*
  * Editor visual de textos (painel → Textos).
@@ -100,7 +100,7 @@ export async function alteracoesTextos(armazem: Armazem, pedidos: readonly Alter
     if (!ficheiroEditavel(p.ficheiro) || !CAMPO.test(p.campo)) throw new ErroArmazem(t(lingua, 'textos.erroNaoPode'));
     const valor = limparTexto(p.valor);
     if (valor.length > MAXIMO) throw new ErroArmazem(t(lingua, 'textos.erroLongo', { max: MAXIMO }));
-    if (p.campo === campoBase(p.campo) && !valor) throw new ErroArmazem(t(lingua, 'textos.erroVazio'));
+    if (p.campo === campoBase(p.campo) && !valor) throw new ErroArmazem(t(lingua, 'textos.erroVazio', { lingua: nomeLingua(PRINCIPAL, lingua).toLowerCase() }));
     const valores = porFicheiro.get(p.ficheiro) ?? {};
     valores[p.campo] = valor; // vazio numa tradução = apaga a tradução e o site mostra a língua principal
     porFicheiro.set(p.ficheiro, valores);

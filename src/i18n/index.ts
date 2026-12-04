@@ -124,7 +124,7 @@ const pt = {
   'textos.erroDemasiadas': 'Demasiadas alterações de uma vez.',
   'textos.erroNaoPode': 'Este texto não pode ser alterado aqui.',
   'textos.erroLongo': 'Um dos textos é demasiado longo (máximo {max} caracteres).',
-  'textos.erroVazio': 'Os textos na língua principal não podem ficar vazios.',
+  'textos.erroVazio': 'Os textos em {lingua} não podem ficar vazios.',
   'textos.erroNaoExiste': 'O ficheiro {ficheiro} já não existe.',
 
   // mensagens
@@ -289,7 +289,7 @@ const en: Record<ChaveTexto, string> = {
   'textos.erroDemasiadas': 'Too many changes at once.',
   'textos.erroNaoPode': 'This text cannot be changed here.',
   'textos.erroLongo': 'One of the texts is too long (maximum {max} characters).',
-  'textos.erroVazio': 'Texts in the main language cannot be empty.',
+  'textos.erroVazio': 'Texts in {lingua} cannot be empty.',
   'textos.erroNaoExiste': 'The file {ficheiro} no longer exists.',
 
   'msg.titulo': 'Messages',
