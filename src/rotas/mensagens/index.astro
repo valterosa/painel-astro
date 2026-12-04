@@ -1,0 +1,108 @@
+---
+import Painel from '../../ui/Painel.astro';
+import { obterArmazem } from '../../nucleo/armazem';
+import { config, interfacePainel } from '../../nucleo/config';
+import { avisoDoUrl, estadoSeguro } from '../../nucleo/pagina';
+import { dataCurta } from '../../nucleo/datas';
+import { baseMensagens, contarPorLer, listarMensagens, type Filtro } from '../../modulos/mensagens';
+
+export const prerender = false;
+
+const { lingua, t } = interfacePainel(Astro.locals);
+const FILTROS: { id: Filtro; nome: string }[] = [
+  { id: 'por-ler', nome: t('msg.porLer') },
+  { id: 'todas', nome: t('msg.todas') },
+  { id: 'arquivadas', nome: t('msg.arquivadas') },
+];
+const pedido = Astro.url.searchParams.get('ver');
+const db = baseMensagens();
+const porLer = db ? await contarPorLer(db) : 0;
+// Abre em "Por ler" se houver mensagens novas; senão, em "Todas".
+const filtro: Filtro = FILTROS.some((f) => f.id === pedido) ? (pedido as Filtro) : porLer > 0 ? 'por-ler' : 'todas';
+const mensagens = db ? await listarMensagens(db, filtro) : [];
+const estado = await estadoSeguro(obterArmazem(Astro.url));
+const vazio = { 'por-ler': t('msg.vazioPorLer'), todas: t('msg.vazioTodas'), arquivadas: t('msg.vazioArquivadas') }[filtro];
+const dias = config.mensagens ? config.mensagens.diasConservacao : 730;
+const prazo = dias % 365 === 0 ? (dias === 730 && lingua === 'pt' ? 'dois anos' : t('msg.anos', { n: dias / 365 })) : t('msg.dias', { n: dias });
+const resumo = config.mensagens ? config.mensagens.resumo : [];
+---
+
+<Painel titulo={t('msg.titulo')} estado={estado} aviso={avisoDoUrl(Astro.url, lingua)}>
+  <div class="cabecalho">
+    <div>
+      <h1>{t('msg.titulo')}</h1>
+      <p>{t('msg.intro', { anos: prazo })}</p>
+    </div>
+  </div>
+
+  {
+    !db ? (
+      <div class="cartao vazio">
+        <p>{t('msg.desligada')}</p>
+      </div>
+    ) : (
+      <>
+        <nav class="filtros" aria-label={t('msg.filtrar')}>
+          {FILTROS.map((f) => (
+            <a href={`/painel/mensagens?ver=${f.id}`} aria-current={f.id === filtro ? 'page' : undefined}>
+              {f.nome}
+              {f.id === 'por-ler' && porLer > 0 ? ` (${porLer})` : ''}
+            </a>
+          ))}
+        </nav>
+        {mensagens.length === 0 ? (
+          <div class="cartao vazio">
+            <p>{vazio}</p>
+          </div>
+        ) : (
+          <div class="mensagens">
+            {mensagens.map((m) => (
+              <article class={m.lida ? 'msg' : 'msg nova'}>
+                <a class="msg-link" href={`/painel/mensagens/${m.id}`}>
+                  <span class="ponto" aria-hidden="true" />
+                  <div>
+                    <div class="quem-msg">
+                      {m.nome}
+                      {!m.lida && <span class="sr-only">{t('msg.porLerSr')}</span>}
+                    </div>
+                    <div class="sobre">{[m.assunto || m.origem, ...resumo.map((c) => m[c])].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  <time datetime={m.criada}>{dataCurta(m.criada, new Date(), lingua)}</time>
+                  <div class="excerto">{m.mensagem || t('msg.semTexto')}</div>
+                </a>
+                {/* Ações rápidas: aparecem ao passar o rato (sempre visíveis em ecrãs táteis). */}
+                <div class="msg-acoes">
+                  <form method="post" action={`/painel/mensagens/${m.id}`}>
+                    <input type="hidden" name="ver" value={filtro} />
+                    <input type="hidden" name="acao" value={m.lida ? 'nao-lida' : 'lida'} />
+                    <button class="icone" type="submit" title={m.lida ? t('msg.marcarNaoLida') : t('msg.marcarLida')} aria-label={`${m.lida ? t('msg.marcarNaoLida') : t('msg.marcarLida')}: ${m.nome}`}>
+                      {m.lida ? (
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m3 10 9 6 9-6" /></svg>
+                      )}
+                    </button>
+                  </form>
+                  <form method="post" action={`/painel/mensagens/${m.id}`}>
+                    <input type="hidden" name="ver" value={filtro} />
+                    <input type="hidden" name="acao" value={m.arquivada ? 'desarquivar' : 'arquivar'} />
+                    <button class="icone" type="submit" title={m.arquivada ? t('msg.desarquivar') : t('msg.arquivar')} aria-label={`${m.arquivada ? t('msg.desarquivar') : t('msg.arquivar')}: ${m.nome}`}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" /><path d={m.arquivada ? 'm9 15 3-3 3 3M12 12v6' : 'M10 13h4'} /></svg>
+                    </button>
+                  </form>
+                  <form method="post" action={`/painel/mensagens/${m.id}`} data-confirmar={t('msg.apagarConfirmar', { nome: String(m.nome) })}>
+                    <input type="hidden" name="ver" value={filtro} />
+                    <input type="hidden" name="acao" value="apagar" />
+                    <button class="icone perigo" type="submit" title={t('msg.apagar')} aria-label={`${t('msg.apagar')}: ${m.nome}`}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg>
+                    </button>
+                  </form>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </>
+    )
+  }
+</Painel>

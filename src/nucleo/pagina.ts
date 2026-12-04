@@ -1,0 +1,60 @@
+import type { Armazem, Estado } from './armazem';
+import { t, type ChaveTexto, type LinguaPainel, type Rotulo, rotulo } from '../i18n';
+
+/* Ajudas comuns às páginas do painel. */
+
+export interface Aviso {
+  tipo: 'ok' | 'erro';
+  texto: string;
+}
+
+const AVISOS: Record<string, { tipo: 'ok' | 'erro'; chave: ChaveTexto }> = {
+  guardado: { tipo: 'ok', chave: 'aviso.guardado' },
+  publicado: { tipo: 'ok', chave: 'aviso.publicado' },
+  nada: { tipo: 'ok', chave: 'aviso.nada' },
+  descartado: { tipo: 'ok', chave: 'aviso.descartado' },
+  local: { tipo: 'ok', chave: 'aviso.local' },
+  conflito: { tipo: 'erro', chave: 'aviso.conflito' },
+  erro: { tipo: 'erro', chave: 'aviso.erro' },
+  arquivada: { tipo: 'ok', chave: 'aviso.arquivada' },
+  desarquivada: { tipo: 'ok', chave: 'aviso.desarquivada' },
+  apagada: { tipo: 'ok', chave: 'aviso.apagada' },
+  textos: { tipo: 'ok', chave: 'aviso.textos' },
+};
+
+/** Avisos próprios de um site: { 'consultor-criado': { tipo: 'ok', texto: { pt: '…', en: '…' } } }. */
+export type AvisosSite = Record<string, { tipo: 'ok' | 'erro'; texto: Rotulo }>;
+
+/** O aviso pedido em ?aviso=… (do painel ou dos avisos próprios do site). */
+export function avisoDoUrl(url: URL, lingua: LinguaPainel = 'pt', doSite: AvisosSite = {}): Aviso | undefined {
+  const codigo = url.searchParams.get('aviso');
+  if (!codigo) return undefined;
+  const proprio = Object.hasOwn(doSite, codigo) ? doSite[codigo] : undefined;
+  if (proprio) return { tipo: proprio.tipo, texto: rotulo(proprio.texto, lingua) };
+  const geral = Object.hasOwn(AVISOS, codigo) ? AVISOS[codigo] : undefined;
+  return geral ? { tipo: geral.tipo, texto: t(lingua, geral.chave) } : undefined;
+}
+
+/** O estado do rascunho para a barra de topo; uma falha aqui não deve impedir a página de abrir. */
+export async function estadoSeguro(armazem: Armazem): Promise<Estado | null> {
+  try {
+    return await armazem.estado();
+  } catch (e) {
+    console.error('[painel] estado', e);
+    return null;
+  }
+}
+
+/** Para onde voltar depois de uma ação (só caminhos do próprio painel). */
+export function destinoSeguro(valor: FormDataEntryValue | null): string {
+  const texto = typeof valor === 'string' ? valor : '';
+  return /^\/painel(\/[a-z0-9/-]*)?$/.test(texto) ? texto : '/painel';
+}
+
+export function comAviso(caminho: string, aviso: string): string {
+  return `${caminho}${caminho.includes('?') ? '&' : '?'}aviso=${aviso}`;
+}
+
+export function imagemPainel(caminho: string): string {
+  return `/painel/ficheiro?caminho=${encodeURIComponent(caminho)}`;
+}

@@ -1,0 +1,162 @@
+---
+/*
+ * Moldura do painel: barra de topo com o menu, o estado do rascunho, o botão Publicar e a conta.
+ * Não usa o CSS nem o JavaScript do site público. As secções próprias do site também a usam:
+ *   import Painel from 'painel-astro/Painel.astro';
+ */
+import type { Estado } from '../nucleo/armazem';
+import type { Aviso } from '../nucleo/pagina';
+import { config, interfacePainel } from '../nucleo/config';
+import { rotulo } from '../i18n';
+import { baseMensagens, contarPorLer } from '../modulos/mensagens';
+import './painel.css';
+
+interface Props {
+  titulo: string;
+  estado: Estado | null;
+  /** Mensagem de sucesso ou erro a mostrar no topo. */
+  aviso?: Aviso | undefined;
+  /** Página de largura total, sem margens (editor de textos). */
+  largo?: boolean;
+}
+
+const { titulo, estado, aviso, largo = false } = Astro.props;
+const { lingua, t } = interfacePainel(Astro.locals);
+const email = Astro.locals.painel?.email ?? '';
+const pendentes = estado?.pendentes.length ?? 0;
+const voltar = Astro.url.pathname;
+const caminho = Astro.url.pathname;
+// Número de mensagens por ler, para o menu (uma falha aqui não impede a página de abrir).
+let porLer = 0;
+const db = config.mensagens && config.menu.includes('mensagens') ? baseMensagens() : null;
+if (db) porLer = await contarPorLer(db).catch(() => 0);
+
+const ativo = (prefixo: string) => caminho === prefixo || caminho.startsWith(prefixo + '/');
+const entradas = config.menu.map((item) => {
+  if (item === 'textos') return { caminho: '/painel/textos', nome: t('menu.textos'), ativo: ativo('/painel/textos'), contador: 0 };
+  if (item === 'mensagens') return { caminho: '/painel/mensagens', nome: t('menu.mensagens'), ativo: ativo('/painel/mensagens'), contador: porLer };
+  const marcado = ativo(item.ativo ?? item.caminho) || (config.inicio === item.caminho && caminho === '/painel');
+  return { caminho: item.caminho, nome: rotulo(item.rotulo, lingua), ativo: marcado, contador: 0 };
+});
+
+const c = config.site.cores;
+const cores = [
+  c.escuro && `--azul:${c.escuro}`,
+  c.escuro2 && `--azul-2:${c.escuro2}`,
+  c.destaque && `--ouro:${c.destaque}`,
+  c.destaqueEscuro && `--ouro-escuro:${c.destaqueEscuro}`,
+  c.destaqueFundo && `--ouro-fundo:${c.destaqueFundo}`,
+]
+  .filter(Boolean)
+  .join(';');
+const outrasLinguas = config.linguas.painel.filter((l) => l !== lingua);
+---
+
+<!doctype html>
+<html lang={lingua === 'pt' ? 'pt-PT' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{titulo} · {t('painel')} {config.site.curto}</title>
+    {config.site.logotipo && <link rel="icon" href={config.site.logotipo} />}
+    {cores && <style set:html={`:root{${cores}}`} />}
+  </head>
+  <body class={largo ? 'pagina-larga' : undefined}>
+    <header class="topo">
+      <a class="marca" href="/painel">
+        {config.site.logotipo && <img src={config.site.logotipo} alt="" width="32" height="32" />}
+        <span>{t('painel')} <b>{config.site.curto}</b></span>
+      </a>
+      <nav class="menu">
+        {
+          entradas.map((e) => (
+            <a href={e.caminho} aria-current={e.ativo ? 'page' : undefined}>
+              {e.nome}
+              {e.contador > 0 && (
+                <span class="contador" aria-label={t('menu.porLer', { n: e.contador })}>
+                  {e.contador}
+                </span>
+              )}
+            </a>
+          ))
+        }
+      </nav>
+      <div class="acoes">
+        {
+          estado?.modo === 'github' && (
+            <>
+              {pendentes > 0 ? (
+                <span class="pendentes" title={estado.pendentes.join('\n')}>
+                  {pendentes === 1 ? t('topo.pendente1') : t('topo.pendentes', { n: pendentes })}
+                </span>
+              ) : (
+                <span class="publicado">{t('topo.tudoPublicado')}</span>
+              )}
+              {pendentes > 0 && (
+                <form method="post" action="/painel/descartar" data-confirmar={t('topo.descartarConfirmar')}>
+                  <input type="hidden" name="voltar" value={voltar} />
+                  <button class="btn btn-texto" type="submit">{t('topo.descartar')}</button>
+                </form>
+              )}
+              <form method="post" action="/painel/publicar" data-confirmar={t('topo.publicarConfirmar')}>
+                <input type="hidden" name="voltar" value={voltar} />
+                <button class="btn btn-ouro" type="submit" disabled={pendentes === 0}>{t('topo.publicar')}</button>
+              </form>
+            </>
+          )
+        }
+        <a class="btn btn-texto" href="/" target="_blank" rel="noopener">{t('topo.verSite')}</a>
+        {
+          (email && email !== 'local') || outrasLinguas.length > 0 ? (
+            <details class="conta">
+              <summary class="quem" title={email || t('conta.lingua')} aria-label={email && email !== 'local' ? t('conta.rotulo', { email }) : t('conta.lingua')}>
+                {email && email !== 'local' ? email.slice(0, 1).toUpperCase() : lingua.toUpperCase()}
+              </summary>
+              <div class="conta-menu">
+                {email && email !== 'local' && (
+                  <p class="conta-email">
+                    <span>{t('conta.entrouComo')}</span>
+                    <b>{email}</b>
+                  </p>
+                )}
+                {outrasLinguas.length > 0 && (
+                  <form method="post" action="/painel/lingua" class="conta-lingua">
+                    <input type="hidden" name="voltar" value={Astro.url.pathname + Astro.url.search} />
+                    <span>{t('conta.lingua')}</span>
+                    <div class="ed-segmentos">
+                      {config.linguas.painel.map((l) => (
+                        <button type="submit" name="lingua" value={l} aria-pressed={l === lingua ? 'true' : 'false'}>
+                          {l.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </form>
+                )}
+                {email && email !== 'local' && (
+                  <>
+                    {/* Termina a sessão no Cloudflare Access (este site e o login da equipa) e mostra a
+                        página de login, onde se pode entrar com outra conta. */}
+                    <a class="btn btn-pequeno" href="/cdn-cgi/access/logout">{t('conta.sair')}</a>
+                    <p class="ajuda">{t('conta.ajuda')}</p>
+                  </>
+                )}
+              </div>
+            </details>
+          ) : null
+        }
+      </div>
+    </header>
+
+    {estado?.modo === 'local' && <div class="faixa-local">{t('local.faixa')}</div>}
+
+    <main class={largo ? 'conteudo conteudo-largo' : 'conteudo'}>
+      {aviso && <div class={`aviso aviso-${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>{aviso.texto}</div>}
+      <slot />
+    </main>
+
+    <script>
+      import './cliente';
+    </script>
+  </body>
+</html>

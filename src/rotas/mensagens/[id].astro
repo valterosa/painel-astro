@@ -1,0 +1,137 @@
+---
+import Painel from '../../ui/Painel.astro';
+import { obterArmazem } from '../../nucleo/armazem';
+import { config, interfacePainel } from '../../nucleo/config';
+import { objeto, separar } from '../../nucleo/conteudo';
+import { estadoSeguro } from '../../nucleo/pagina';
+import { dataCompleta } from '../../nucleo/datas';
+import { nomeLingua, rotulo } from '../../i18n';
+import { apagarMensagem, baseMensagens, lerMensagem, marcarMensagem } from '../../modulos/mensagens';
+
+export const prerender = false;
+
+const { lingua, t } = interfacePainel(Astro.locals);
+const id = Number(Astro.params.id);
+const db = baseMensagens();
+if (!db || !config.mensagens || !Number.isInteger(id) || id <= 0) return new Response(t('msg.naoEncontrada'), { status: 404 });
+const opcoes = config.mensagens;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const acao = String(form.get('acao') ?? '');
+  // Ações feitas na lista voltam à lista com o mesmo filtro.
+  const ver = String(form.get('ver') ?? '');
+  const voltar = (aviso?: string) => {
+    const destino = new URLSearchParams();
+    if (['por-ler', 'todas', 'arquivadas'].includes(ver)) destino.set('ver', ver);
+    if (aviso) destino.set('aviso', aviso);
+    const consulta = destino.toString();
+    return Astro.redirect(`/painel/mensagens${consulta ? `?${consulta}` : ''}`, 303);
+  };
+  if (acao === 'apagar') {
+    await apagarMensagem(db, id);
+    return voltar('apagada');
+  }
+  if (acao === 'lida' || acao === 'nao-lida') {
+    await marcarMensagem(db, id, 'lida', acao === 'lida');
+    return voltar();
+  }
+  if (acao === 'arquivar' || acao === 'desarquivar') {
+    await marcarMensagem(db, id, 'arquivada', acao === 'arquivar');
+    return voltar(acao === 'arquivar' ? 'arquivada' : 'desarquivada');
+  }
+  return new Response(t('msg.acaoDesconhecida'), { status: 400 });
+}
+
+const m = await lerMensagem(db, id);
+if (!m) return new Response(t('msg.naoEncontrada'), { status: 404 });
+// Abrir a mensagem marca-a como lida.
+if (!m.lida) await marcarMensagem(db, id, 'lida', true);
+
+const armazem = obterArmazem(Astro.url);
+const estado = await estadoSeguro(armazem);
+
+// Ligação a uma entrada do site (ex.: o imóvel, pela referência "RLS-0002" no texto do pedido).
+let ligacao: { url: string; texto: string } | undefined;
+const regra = opcoes.ligacao;
+if (regra) {
+  const valor = new RegExp(regra.padrao).exec(regra.campos.map((c) => String(m[c] ?? '')).join(' '))?.[0];
+  if (valor) {
+    const ficheiros = await armazem.ficheiros(regra.pasta, 1).catch(() => []);
+    const encontrado = ficheiros.find((f) => objeto(separar(f.texto).yaml || f.texto)[regra.campo] === valor);
+    if (encontrado) {
+      const idEntrada = encontrado.caminho.replace(/^.*\//, '').replace(/\.(md|ya?ml|json)$/i, '');
+      ligacao = { url: regra.url.replace('{id}', encodeURIComponent(idEntrada)), texto: rotulo(regra.rotulo, lingua).replace('{valor}', valor) };
+    }
+  }
+}
+
+// Telefone para ligar e para o WhatsApp (números portugueses sem indicativo recebem +351).
+const telefone = String(m.telefone ?? '');
+const digitos = telefone.replace(/[^\d+]/g, '').replace(/^00/, '+');
+const internacional = digitos.startsWith('+') ? digitos.slice(1) : /^[29]\d{8}$/.test(digitos) ? `351${digitos}` : digitos;
+const sobre = String(m.assunto || (opcoes.resumo[0] && m[opcoes.resumo[0]] ? t('msg.pedidoSobre', { coisa: String(m[opcoes.resumo[0]]) }) : t('msg.oSeuPedido')));
+const assuntoEmail = t('msg.assuntoEmail', { site: config.site.nome, assunto: sobre });
+
+const nomeCampo = (c: string): string => {
+  if (c in opcoes.extras) return rotulo(opcoes.extras[c], lingua);
+  const chave = `msg.campo.${c}` as Parameters<typeof t>[0];
+  return t(chave);
+};
+const linhas: [string, string][] = [
+  ...opcoes.ficha.map((c): [string, string] => [nomeCampo(c), c === 'lingua' ? nomeLingua(String(m.lingua), lingua) : String(m[c] ?? '')]),
+  [t('msg.campo.recebida'), dataCompleta(m.criada, lingua)],
+].filter(([, v]) => v);
+---
+
+<Painel titulo={t('msg.de', { nome: String(m.nome) })} estado={estado}>
+  <div class="cabecalho">
+    <div>
+      <div class="migalhas"><a href="/painel/mensagens">{t('msg.titulo')}</a> /</div>
+      <h1>{m.nome}</h1>
+    </div>
+    <div class="acoes-msg">
+      <form method="post">
+        <input type="hidden" name="acao" value="nao-lida" />
+        <button class="btn" type="submit">{t('msg.marcarNaoLida')}</button>
+      </form>
+      <form method="post">
+        <input type="hidden" name="acao" value={m.arquivada ? 'desarquivar' : 'arquivar'} />
+        <button class="btn" type="submit">{m.arquivada ? t('msg.desarquivar') : t('msg.arquivar')}</button>
+      </form>
+      <form method="post" data-confirmar={t('msg.apagarEstaConfirmar')}>
+        <input type="hidden" name="acao" value="apagar" />
+        <button class="btn btn-perigo" type="submit">{t('msg.apagar')}</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="cartao">
+    <h2>{t('msg.mensagem')}</h2>
+    <p class="texto-msg">{m.mensagem || t('msg.naoEscreveu')}</p>
+    <div class="contactar">
+      {internacional && <a class="btn btn-azul" href={`tel:+${internacional}`}>{t('msg.ligar', { telefone })}</a>}
+      {internacional && (
+        <a class="btn" href={`https://wa.me/${internacional}`} target="_blank" rel="noopener">
+          {t('msg.whatsapp')}
+        </a>
+      )}
+      {m.email && <a class="btn" href={`mailto:${m.email}?subject=${encodeURIComponent(assuntoEmail)}`}>{t('msg.responder')}</a>}
+      {ligacao && <a class="btn btn-texto" href={ligacao.url}>{ligacao.texto}</a>}
+    </div>
+  </div>
+
+  <div class="cartao">
+    <h2>{t('msg.dados')}</h2>
+    <dl class="ficha-msg">
+      {
+        linhas.map(([nome, valor]) => (
+          <>
+            <dt>{nome}</dt>
+            <dd>{valor}</dd>
+          </>
+        ))
+      }
+    </dl>
+  </div>
+</Painel>

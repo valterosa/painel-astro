@@ -1,0 +1,128 @@
+---
+/* Editor visual dos textos do site: a página aparece tal como é e escreve-se por cima. */
+import Painel from '../ui/Painel.astro';
+import { obterArmazem } from '../nucleo/armazem';
+import { config, interfacePainel } from '../nucleo/config';
+import { avisoDoUrl, estadoSeguro } from '../nucleo/pagina';
+import { LINGUAS_SITE, PAGINAS_EDITAVEIS } from '../nucleo/textos';
+import { nomeLingua, rotulo } from '../i18n';
+
+export const prerender = false;
+
+const { lingua: linguaPainel, t } = interfacePainel(Astro.locals);
+const estado = await estadoSeguro(obterArmazem(Astro.url));
+const aviso = avisoDoUrl(Astro.url, linguaPainel);
+const q = Astro.url.searchParams;
+const pagina = PAGINAS_EDITAVEIS.find((p) => p.id === q.get('pagina')) ?? PAGINAS_EDITAVEIS[0];
+const lingua = LINGUAS_SITE.includes(q.get('lingua') ?? '') ? (q.get('lingua') as string) : config.linguas.principal;
+const ECRAS = [
+  { id: 'computador', nome: t('textos.computador'), icone: 'M3 5h18v11H3zM8 20h8M12 16v4' },
+  { id: 'tablet', nome: t('textos.tablet'), icone: 'M6 3h12v18H6zM11 18h2' },
+  { id: 'telemovel', nome: t('textos.telemovel'), icone: 'M8 3h8v18H8zM11 18h2' },
+] as const;
+const ecra = ECRAS.find((e) => e.id === q.get('ecra'))?.id ?? 'computador';
+
+// Nomes dos campos em "Outros textos": os do painel e os próprios do site (config textos.rotulos).
+const rotulos: Record<string, string> = {
+  seo_titulo: t('textos.seo_titulo'),
+  seo_descricao: t('textos.seo_descricao'),
+  migalha: t('textos.migalha'),
+};
+if (config.textos) for (const [campo, r] of Object.entries(config.textos.rotulos)) rotulos[campo] = rotulo(r, linguaPainel);
+const dados = {
+  linguas: LINGUAS_SITE,
+  principal: config.linguas.principal,
+  nomePrincipal: nomeLingua(config.linguas.principal, linguaPainel).toLowerCase(),
+  pastaPaginas: config.textos ? config.textos.paginas : 'paginas',
+  rotulos,
+};
+const listaLinguas = LINGUAS_SITE.map((l) => l.toUpperCase());
+const linguasTexto =
+  listaLinguas.length > 1
+    ? `${listaLinguas.slice(0, -1).join(', ')} ${linguaPainel === 'en' ? 'and' : 'e'} ${listaLinguas.at(-1)}`
+    : (listaLinguas[0] ?? '');
+---
+
+<Painel titulo={t('textos.titulo')} estado={estado} aviso={aviso} largo>
+  <div
+    class="editor"
+    data-editor
+    data-paginas={JSON.stringify(PAGINAS_EDITAVEIS)}
+    data-pagina={pagina?.id ?? ''}
+    data-lingua={lingua}
+    data-ecra={ecra}
+    data-config={JSON.stringify(dados)}
+  >
+    <div class="ed-barra">
+      <label class="ed-pagina">
+        <span>{t('textos.pagina')}</span>
+        <select data-ed-pagina>
+          {PAGINAS_EDITAVEIS.map((p) => <option value={p.id} selected={p.id === pagina?.id}>{p.nome}</option>)}
+          <option value="" hidden>{t('textos.outraPagina')}</option>
+        </select>
+      </label>
+
+      {
+        LINGUAS_SITE.length > 1 && (
+          <div class="ed-segmentos" role="group" aria-label={t('textos.linguaSite')}>
+            {LINGUAS_SITE.map((l) => (
+              <button type="button" data-ed-lingua={l} aria-pressed={l === lingua ? 'true' : 'false'}>
+                {l.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        )
+      }
+
+      <div class="ed-segmentos" role="group" aria-label={t('textos.tamanhoEcra')}>
+        {
+          ECRAS.map((e) => (
+            <button type="button" data-ed-ecra={e.id} aria-pressed={e.id === ecra ? 'true' : 'false'} title={e.nome} aria-label={e.nome}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={e.icone} /></svg>
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="ed-segmentos" role="group" aria-label={t('textos.modo')}>
+        <button type="button" data-ed-modo="editar" aria-pressed="true" title={t('textos.editarAjuda')}>{t('textos.editar')}</button>
+        <button type="button" data-ed-modo="navegar" aria-pressed="false" title={t('textos.navegarAjuda')}>{t('textos.navegar')}</button>
+      </div>
+
+      <button type="button" class="btn btn-texto ed-outros" data-ed-outros aria-expanded="false" hidden>{t('textos.outros')}</button>
+
+      <div class="ed-direita">
+        <span class="ed-estado" data-ed-estado aria-live="polite"></span>
+        <button type="button" class="btn btn-texto" data-ed-anular disabled>{t('textos.anular')}</button>
+        <button type="button" class="btn btn-ouro" data-ed-guardar disabled>{t('textos.guardar')}</button>
+      </div>
+    </div>
+
+    <div class="ed-dica" data-ed-dica>
+      <p set:html={t('textos.dica', { linguas: linguasTexto })} />
+      <button type="button" class="btn btn-pequeno">{t('textos.percebi')}</button>
+    </div>
+
+    <p class="ed-aviso" data-ed-aviso role="status" hidden></p>
+
+    <div class="ed-corpo">
+      <div class="ed-palco" data-ed-palco>
+        <div class="ed-moldura" data-ed-moldura>
+          <iframe title={t('textos.previsualizacao')} data-ed-iframe></iframe>
+        </div>
+      </div>
+      <aside class="ed-lado" data-ed-lado hidden aria-label={t('textos.outrosAria')}>
+        <div class="ed-lado-cab">
+          <h2>{t('textos.outros')}</h2>
+          <button type="button" class="btn btn-texto btn-pequeno" data-ed-fechar-lado aria-label={t('textos.fechar')}>✕</button>
+        </div>
+        <p class="ajuda">{t('textos.outrosAjuda')}</p>
+        <div class="ed-campos" data-ed-campos></div>
+      </aside>
+    </div>
+  </div>
+</Painel>
+
+<script>
+  import '../ui/editor-textos';
+</script>

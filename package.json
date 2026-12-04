@@ -1,0 +1,33 @@
+{
+  "name": "painel-astro",
+  "version": "0.1.0",
+  "description": "Painel /painel reutilizável para sites Astro: textos, coleções, rascunho e Publicar.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "repository": "github:valterosa/painel-astro",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" },
+    "./config": { "types": "./config.d.ts", "default": "./config.js" },
+    "./textos": "./src/textos/index.ts",
+    "./nucleo": "./src/nucleo/index.ts",
+    "./mensagens": "./src/modulos/mensagens.ts",
+    "./Painel.astro": "./src/ui/Painel.astro",
+    "./cliente": "./src/ui/cliente.ts",
+    "./middleware": "./src/middleware.ts",
+    "./tipos": "./src/tipos.d.ts",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "index.d.ts", "config.js", "config.d.ts", "src", "scripts"],
+  "keywords": ["astro-integration", "astro", "withastro"],
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "peerDependencies": {
+    "astro": ">=7.0.0",
+    "@astrojs/cloudflare": ">=14.0.0"
+  },
+  "scripts": {
+    "exemplo:dev": "npm --prefix exemplo run dev",
+    "exemplo:build": "npm --prefix exemplo run build"
+  }
+}
