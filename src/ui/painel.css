@@ -41,8 +41,10 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
 .marca { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; font-size: 1rem; }
 .marca img { border-radius: 6px; background: var(--branco); padding: 3px; }
 .marca b { color: var(--ouro); font-weight: 650; }
-.menu { display: flex; gap: 0.25rem; }
-.menu a { text-decoration: none; padding: 0.4rem 0.75rem; border-radius: 8px; opacity: 0.8; }
+.menu { display: flex; gap: 0.25rem; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.menu a { text-decoration: none; padding: 0.4rem 0.75rem; border-radius: 8px; opacity: 0.8; white-space: nowrap; }
+.marca, .topo .acoes { flex-shrink: 0; }
+.marca span { white-space: nowrap; }
 .menu a:hover { opacity: 1; background: rgb(255 255 255 / 8%); }
 .menu a[aria-current='page'] { opacity: 1; background: rgb(255 255 255 / 12%); }
 .contador { display: inline-block; min-width: 1.35rem; margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 99px; background: var(--ouro); color: var(--azul); font-size: 0.75rem; font-weight: 700; text-align: center; line-height: 1.35rem; }
@@ -143,7 +145,7 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
 .c3 { grid-column: span 3; }
 .campo > label, .rotulo { font-weight: 600; font-size: 0.9rem; }
 .campo .opcional { font-weight: 400; color: var(--cinza); }
-input[type='text'], input[type='search'], input[type='number'], select, textarea {
+input[type='text'], input[type='search'], input[type='number'], input[type='date'], select, textarea {
   font: inherit; color: inherit; width: 100%;
   border: 1px solid var(--fio); border-radius: 8px; padding: 0.55rem 0.7rem; background: var(--branco);
 }
@@ -288,6 +290,14 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .separadores butt
 .pessoa h3 { margin: 0; font-size: 1rem; }
 .pessoa p { margin: 0.1rem 0 0; color: var(--cinza); font-size: 0.88rem; }
 @media (max-width: 760px) { .c9 { grid-column: span 12; } }
+
+/* ---------- coleções (formulários automáticos) ---------- */
+.pessoa.sem-miniatura { grid-template-columns: 1fr; }
+.pessoa.sem-miniatura h3 { font-size: 0.98rem; }
+.pessoa .miniatura-vazia { width: 72px; height: 72px; border-radius: 50%; background: var(--fundo); }
+.grupo-colecao { margin: 1.5rem 0 0.75rem; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cinza); }
+.grupo-colecao:first-child { margin-top: 0; }
+.apagar-entrada { margin-top: 1.5rem; }
 
 /* ---------- editor de textos (largura total) ---------- */
 body.pagina-larga { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }

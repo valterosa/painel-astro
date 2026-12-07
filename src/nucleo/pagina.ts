@@ -20,6 +20,8 @@ const AVISOS: Record<string, { tipo: 'ok' | 'erro'; chave: ChaveTexto }> = {
   desarquivada: { tipo: 'ok', chave: 'aviso.desarquivada' },
   apagada: { tipo: 'ok', chave: 'aviso.apagada' },
   textos: { tipo: 'ok', chave: 'aviso.textos' },
+  'entrada-criada': { tipo: 'ok', chave: 'aviso.criado' },
+  'entrada-apagada': { tipo: 'ok', chave: 'aviso.apagado' },
 };
 
 /** Avisos próprios de um site: { 'consultor-criado': { tipo: 'ok', texto: { pt: '…', en: '…' } } }. */

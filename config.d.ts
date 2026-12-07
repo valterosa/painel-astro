@@ -9,6 +9,75 @@ export interface EntradaMenu {
   ativo?: string;
 }
 
+/** Pistas para um campo de uma coleção (o resto vem do esquema do Astro). */
+export interface PistaCampo {
+  /** Como se edita. Por omissão vem do esquema (texto, número, caixa, lista, data, escolha). */
+  tipo?: 'texto' | 'texto-longo' | 'numero' | 'booleano' | 'data' | 'escolha' | 'lista' | 'imagem' | 'referencia' | 'email' | 'telefone' | 'url' | 'oculto';
+  rotulo?: Rotulo;
+  ajuda?: Rotulo;
+  /** Texto de exemplo dentro do campo vazio. */
+  exemplo?: Rotulo;
+  /** Ocupa meia linha ou a linha inteira. */
+  largura?: 'meia' | 'inteira';
+  /** Imagens: pasta onde ficam as novas (por omissão src/assets/<coleção>). O ficheiro chama-se <id>.<ext>. */
+  pasta?: string;
+  /** Telefone: indicativo acrescentado aos números sem indicativo (ex.: "+351"). */
+  indicativo?: string;
+  /** Expressão regular que o valor (já limpo) tem de cumprir. */
+  padrao?: string;
+  /** Mensagem quando o valor não é aceite. */
+  erro?: Rotulo;
+  /** Antes de validar: tirar os espaços ou passar a minúsculas. */
+  limpar?: 'espacos' | 'minusculas';
+  /** Se ficar vazio, usar as primeiras `palavras` de outro campo (ex.: nome curto a partir do nome). */
+  seVazio?: { campo: string; palavras?: number };
+  /** Referência: a coleção de onde vêm as opções (por omissão, adivinhada pelo nome do campo). */
+  referencia?: string;
+}
+
+/** Pistas para uma coleção do Astro editada no painel. */
+export interface PistaColecao {
+  /** Nome da secção no menu e no título. */
+  rotulo?: Rotulo;
+  /** Botão e título para criar uma entrada (ex.: "Novo consultor"). */
+  novo?: Rotulo;
+  /** Frase por baixo do título da lista. */
+  descricao?: Rotulo;
+  /** Aviso depois de criar uma entrada. */
+  criado?: Rotulo;
+  /** Campo usado como título na lista (por omissão titulo, nome, pergunta…). */
+  titulo?: string;
+  /** Campos mostrados por baixo do título na lista. */
+  resumo?: string[];
+  /** Campo de imagem mostrado na lista. */
+  miniatura?: string;
+  /** Campo numérico que ordena a lista (por omissão "ordem", se existir). */
+  ordem?: string;
+  /** O id (nome do ficheiro) de uma entrada nova vem deste campo; depois nunca muda. */
+  idDe?: string;
+  /** Endereço da entrada no site, com {id} (ex.: "/equipa/{id}"). */
+  verNoSite?: string;
+  /** Deixar apagar entradas (por omissão, não). */
+  apagar?: boolean;
+  /** Coleção de um só ficheiro: o nome dele sem extensão (ex.: "site"). Abre o formulário direto. */
+  unico?: string;
+  /** Endereço da secção no painel (por omissão /painel/c/<coleção>). */
+  caminho?: string;
+  /** Pasta dos ficheiros (por omissão src/content/<coleção>). */
+  pasta?: string;
+  /** Rótulo do texto principal dos ficheiros .md. */
+  corpo?: { rotulo?: Rotulo; ajuda?: Rotulo };
+  campos?: Record<string, PistaCampo>;
+}
+
+export interface ConfigColecoes {
+  /** Todas as coleções com esquema aparecem no painel, menos as excluídas (por omissão, sim). */
+  automaticas?: boolean;
+  /** Coleções que o painel não mostra (a pasta das páginas do editor de textos já fica de fora). */
+  excluir?: string[];
+  [colecao: string]: PistaColecao | boolean | string[] | undefined;
+}
+
 export interface ConfigPainel {
   site: {
     nome: string;
@@ -29,8 +98,11 @@ export interface ConfigPainel {
   };
   /** Página aberta em /painel. */
   inicio?: string;
-  /** Menu do topo: módulos do pacote ("textos", "mensagens") e secções do site. */
-  menu?: (('textos' | 'mensagens') | EntradaMenu)[];
+  /** Menu do topo: módulos do pacote ("textos", "mensagens"), nomes de coleções e secções do site.
+   *  Sem menu: textos, mensagens e todas as coleções automáticas. */
+  menu?: (string | EntradaMenu)[];
+  /** Formulários automáticos a partir das coleções do Astro (content.config.ts). */
+  colecoes?: ConfigColecoes;
   /** Editor visual de textos (painel → Textos). `false` desliga. */
   textos?:
     | false
@@ -81,7 +153,10 @@ export interface ConfigCompleta {
   site: { nome: string; curto: string; logotipo: string | null; cores: NonNullable<ConfigPainel['site']['cores']> };
   linguas: { conteudo: string[]; principal: string; painel: ('pt' | 'en')[]; painelPadrao: 'pt' | 'en' };
   inicio: string | null;
-  menu: (('textos' | 'mensagens') | EntradaMenu)[];
+  menu: (string | EntradaMenu)[];
+  /** Sem menu na config: as coleções automáticas entram no fim. */
+  menuAutomatico: boolean;
+  colecoes: { automaticas: boolean; excluir: string[]; definidas: Record<string, PistaColecao & { apagar: boolean; campos: Record<string, PistaCampo> }> };
   textos:
     | false
     | { pastas: string[]; paginas: string; componentes: string; permitidos: string[]; rotulos: Record<string, Rotulo>; verificar: boolean };

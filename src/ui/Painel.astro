@@ -9,6 +9,7 @@ import type { Aviso } from '../nucleo/pagina';
 import { config, interfacePainel } from '../nucleo/config';
 import { rotulo } from '../i18n';
 import { baseMensagens, contarPorLer } from '../modulos/mensagens';
+import { colecoes, entradaMenu } from '../nucleo/colecoes';
 import './painel.css';
 
 interface Props {
@@ -32,7 +33,11 @@ const db = config.mensagens && config.menu.includes('mensagens') ? baseMensagens
 if (db) porLer = await contarPorLer(db).catch(() => 0);
 
 const ativo = (prefixo: string) => caminho === prefixo || caminho.startsWith(prefixo + '/');
-const entradas = config.menu.map((item) => {
+// Sem menu na config, as coleções automáticas entram no fim; um nome de coleção vira { caminho, rotulo }.
+const itens = config.menuAutomatico ? [...config.menu, ...colecoes().map((c) => c.nome)] : config.menu;
+const entradas = itens.flatMap((bruto) => {
+  const item = typeof bruto === 'string' && bruto !== 'textos' && bruto !== 'mensagens' ? entradaMenu(bruto) : bruto;
+  if (!item) return [];
   if (item === 'textos') return { caminho: '/painel/textos', nome: t('menu.textos'), ativo: ativo('/painel/textos'), contador: 0 };
   if (item === 'mensagens') return { caminho: '/painel/mensagens', nome: t('menu.mensagens'), ativo: ativo('/painel/mensagens'), contador: porLer };
   const marcado = ativo(item.ativo ?? item.caminho) || (config.inicio === item.caminho && caminho === '/painel');

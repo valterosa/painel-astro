@@ -10,6 +10,8 @@
  */
 
 const MODULOS = new Set(['textos', 'mensagens']);
+const NOME_COLECAO = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
+const TIPOS_CAMPO = new Set(['texto', 'texto-longo', 'numero', 'booleano', 'data', 'escolha', 'lista', 'imagem', 'referencia', 'email', 'telefone', 'url', 'oculto']);
 
 /** @param {import('./config').ConfigPainel} entrada @returns {import('./config').ConfigCompleta} */
 export function definirPainel(entrada) {
@@ -54,14 +56,19 @@ export function definirPainel(entrada) {
     for (const c of Object.keys(mensagens.extras)) if (!/^[a-z_][a-z0-9_]*$/.test(c)) erro(`mensagens.extras: nome de coluna inválido "${c}"`);
   }
 
-  const menu = entrada.menu ?? ['textos', ...(mensagens ? ['mensagens'] : [])];
+  const colecoes = lerColecoes(entrada.colecoes, erro);
+
+  const menuAutomatico = !entrada.menu;
+  const menu = entrada.menu ?? [...(textos ? ['textos'] : []), ...(mensagens ? ['mensagens'] : [])];
   for (const item of menu) {
     if (typeof item === 'string') {
-      if (!MODULOS.has(item)) erro(`menu: módulo desconhecido "${item}" (use ${[...MODULOS].join(', ')} ou { caminho, rotulo })`);
+      // Uma string que não é módulo é o nome de uma coleção (verificada no build, com os esquemas).
+      if (!MODULOS.has(item) && !NOME_COLECAO.test(item)) erro(`menu: entrada inválida "${item}"`);
+      if (!MODULOS.has(item) && colecoes.excluir.includes(item)) erro(`menu tem a coleção "${item}", que está em colecoes.excluir`);
       if (item === 'mensagens' && !mensagens) erro('menu tem "mensagens" mas falta a secção mensagens');
       if (item === 'textos' && !textos) erro('menu tem "textos" mas textos está desligado');
     } else if (!item?.caminho?.startsWith('/painel/') || !item.rotulo) {
-      erro('cada entrada do menu é "textos", "mensagens" ou { caminho: "/painel/…", rotulo }');
+      erro('cada entrada do menu é "textos", "mensagens", o nome de uma coleção ou { caminho: "/painel/…", rotulo }');
     }
   }
 
@@ -75,11 +82,58 @@ export function definirPainel(entrada) {
     linguas: { conteudo, principal, painel, painelPadrao: entrada.linguas?.painelPadrao ?? painel[0] },
     inicio: entrada.inicio ?? (textos ? '/painel/textos' : mensagens ? '/painel/mensagens' : null),
     menu,
+    menuAutomatico,
     textos,
     mensagens,
+    colecoes,
     armazem: {
       rascunho: entrada.armazem?.rascunho ?? 'painel-rascunho',
       pastas: entrada.armazem?.pastas ?? ['src/content/', 'src/assets/'],
     },
   };
+}
+
+/* ---------- coleções (formulários automáticos) ---------- */
+
+/** Pistas das coleções: só o que o esquema do Astro não diz. Ver config.d.ts. */
+function lerColecoes(entrada, erro) {
+  const { automaticas = true, excluir = [], ...porNome } = entrada ?? {};
+  if (!Array.isArray(excluir)) erro('colecoes.excluir tem de ser uma lista de nomes');
+  const caminhos = new Set();
+  const definidas = {};
+  for (const [nome, c] of Object.entries(porNome)) {
+    const onde = `colecoes.${nome}`;
+    if (!NOME_COLECAO.test(nome)) erro(`${onde}: nome de coleção inválido`);
+    if (!c || typeof c !== 'object') erro(`${onde} tem de ser um objeto`);
+    if (c.caminho !== undefined) {
+      if (!/^\/painel\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(c.caminho)) erro(`${onde}.caminho tem de ser um endereço /painel/… (letras minúsculas, algarismos e -)`);
+      if (/^\/painel\/(c|textos|mensagens|publicar|descartar|ficheiro|lingua|api)(\/|$)/.test(c.caminho)) erro(`${onde}.caminho "${c.caminho}" já é usado pelo painel`);
+      if (caminhos.has(c.caminho)) erro(`${onde}.caminho "${c.caminho}" repetido`);
+      caminhos.add(c.caminho);
+    }
+    if (c.pasta !== undefined && !/^src\/[^.]+[^/]$/.test(c.pasta)) erro(`${onde}.pasta tem de começar por src/ (sem / no fim)`);
+    if (c.unico !== undefined && !/^[a-z0-9-]+$/.test(c.unico)) erro(`${onde}.unico é o nome do ficheiro sem extensão (ex.: "site")`);
+    if (c.verNoSite !== undefined && !c.verNoSite.startsWith('/')) erro(`${onde}.verNoSite tem de começar por / (ex.: "/equipa/{id}")`);
+    if (c.resumo !== undefined && !Array.isArray(c.resumo)) erro(`${onde}.resumo é uma lista de campos`);
+    const campos = {};
+    for (const [campo, p] of Object.entries(c.campos ?? {})) {
+      const ondeCampo = `${onde}.campos.${campo}`;
+      if (!p || typeof p !== 'object') erro(`${ondeCampo} tem de ser um objeto`);
+      if (p.tipo !== undefined && !TIPOS_CAMPO.has(p.tipo)) erro(`${ondeCampo}.tipo desconhecido "${p.tipo}" (use ${[...TIPOS_CAMPO].join(', ')})`);
+      if (p.padrao !== undefined) {
+        try {
+          new RegExp(p.padrao);
+        } catch {
+          erro(`${ondeCampo}.padrao não é uma expressão regular válida`);
+        }
+      }
+      if (p.pasta !== undefined && !/^src\/[^.]+[^/]$/.test(p.pasta)) erro(`${ondeCampo}.pasta tem de começar por src/ (sem / no fim)`);
+      if (p.limpar !== undefined && !['espacos', 'minusculas'].includes(p.limpar)) erro(`${ondeCampo}.limpar é "espacos" ou "minusculas"`);
+      if (p.largura !== undefined && !['meia', 'inteira'].includes(p.largura)) erro(`${ondeCampo}.largura é "meia" ou "inteira"`);
+      if (p.seVazio !== undefined && !p.seVazio.campo) erro(`${ondeCampo}.seVazio precisa de { campo }`);
+      campos[campo] = p;
+    }
+    definidas[nome] = { ...c, apagar: c.apagar === true, campos };
+  }
+  return { automaticas: automaticas !== false, excluir, definidas };
 }

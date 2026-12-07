@@ -1,0 +1,230 @@
+---
+/*
+ * Formulário automático de uma entrada de coleção: separador Dados (campos do esquema, imagens e
+ * texto principal dos .md) e, se houver campos com tradução, o separador Traduções.
+ */
+import type { Campo, Colecao } from '../nucleo/colecoes';
+import { rotuloCampo } from '../nucleo/colecoes';
+import { config, interfacePainel } from '../nucleo/config';
+import type { Dados } from '../nucleo/conteudo';
+import { valorCampo, type Erros } from '../nucleo/formulario';
+import { imagemPainel } from '../nucleo/pagina';
+import { nomeLingua, rotulo } from '../i18n';
+
+interface Props {
+  colecao: Colecao;
+  dados: Dados;
+  corpo: string | null;
+  erros: Erros;
+  /** Caminho de cada imagem atual (por campo). */
+  imagens: Record<string, string>;
+  novo: boolean;
+  /** Subpastas onde uma entrada nova pode ficar (vazio = sem subpastas). */
+  pastas: string[];
+  pastaEscolhida: string;
+  /** Opções das referências: campo → [{ id, nome }]. */
+  referencias: Record<string, { id: string; nome: string }[]>;
+  cancelar: string | null;
+}
+
+const { colecao, dados, corpo, erros, imagens, novo, pastas, pastaEscolhida, referencias, cancelar } = Astro.props;
+const { lingua, t } = interfacePainel(Astro.locals);
+const v = (nome: string) => valorCampo(dados, nome);
+const temErros = Object.keys(erros).length > 0;
+const versao = Date.now();
+
+const visiveis = colecao.campos.filter((c) => c.tipo !== 'oculto' && !c.soTraducoes);
+const comImagem = visiveis.filter((c) => c.tipo === 'imagem');
+const resto = visiveis.filter((c) => c.tipo !== 'imagem');
+const longo = (c: Campo) => (c.pista.largura ? c.pista.largura === 'inteira' : c.tipo === 'texto-longo' || c.tipo === 'escolhas');
+// Com imagem, os campos curtos do início ficam ao lado dela (como na ficha de uma pessoa).
+const primeiroLongo = resto.findIndex((c) => c.tipo === 'texto-longo' || c.tipo === 'lista' || c.tipo === 'escolhas');
+const aoLado = comImagem.length > 0 ? resto.slice(0, primeiroLongo < 0 ? resto.length : primeiroLongo) : [];
+const abaixo = resto.slice(aoLado.length);
+
+const traduziveis = colecao.campos.filter((c) => c.traducoes.length > 0);
+const sufixos = [...new Set(traduziveis.flatMap((c) => c.traducoes))];
+const linguaPrincipal = nomeLingua(config.linguas.principal, lingua).toLowerCase();
+const classe = (c: Campo, base: string) => `campo ${base} ${erros[c.nome] ? 'com-erro' : ''}`.trim();
+const largura = (c: Campo) => (longo(c) ? 'c12' : 'c6');
+const opcional = (c: Campo) => !c.obrigatorio && c.tipo !== 'booleano' && c.tipo !== 'imagem';
+const texto = (r: Parameters<typeof rotulo>[0]) => (r ? rotulo(r, lingua) : undefined);
+const dia = (valor: string) => valor.slice(0, 10);
+---
+
+{
+  sufixos.length > 0 && (
+    <div class="separadores" role="tablist" aria-label={t('col.separadores')}>
+      <button type="button" role="tab" id="sep-dados" aria-controls="tab-dados" aria-selected="true">{t('col.dados')}</button>
+      <button type="button" role="tab" id="sep-traducoes" aria-controls="tab-traducoes" aria-selected="false">{t('col.traducoes')}</button>
+    </div>
+  )
+}
+
+{temErros && <div class="aviso aviso-erro" role="alert">{t('col.corrigir')}</div>}
+
+<form id="form-colecao" method="post" enctype="multipart/form-data" novalidate data-avisar-saida>
+  <section role="tabpanel" id="tab-dados" aria-labelledby={sufixos.length > 0 ? 'sep-dados' : undefined} class="cartao">
+    <div class="grelha">
+      {
+        novo && pastas.length > 0 && (
+          <div class="campo c6">
+            <label for="__pasta">{t('col.pasta')}</label>
+            <select id="__pasta" name="__pasta">
+              {pastas.map((p) => (
+                <option value={p} selected={p === pastaEscolhida}>
+                  {p.length <= 3 ? nomeLingua(p, lingua) : p}
+                </option>
+              ))}
+            </select>
+          </div>
+        )
+      }
+      {
+        comImagem.map((c) => {
+          const src = imagens[c.nome] ? `${imagemPainel(imagens[c.nome] ?? '')}&v=${versao}` : '';
+          return (
+            <div class={classe(c, 'c3')}>
+              <span class="rotulo">{rotuloCampo(c, lingua)}</span>
+              <div class="foto-consultor" data-foto-unica>
+                <img src={src || undefined} alt="" data-previsao hidden={!src} />
+                <div class="sem-foto" data-previsao-vazia hidden={Boolean(src)}>
+                  {t('col.semImagem')}
+                </div>
+                <label class="btn btn-pequeno">
+                  {src ? t('col.mudarImagem') : t('col.escolherImagem')}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-escolher-foto />
+                </label>
+                <input type="hidden" name={`${c.nome}__base64`} data-foto-base64 />
+              </div>
+              {c.pista.ajuda && <p class="ajuda">{texto(c.pista.ajuda)}</p>}
+              {erros[c.nome] && <span class="erro">{erros[c.nome]}</span>}
+            </div>
+          );
+        })
+      }
+      {
+        [
+          { lista: aoLado, interna: true },
+          { lista: abaixo, interna: false },
+        ].map(({ lista, interna }) => {
+          const campos = lista.map((c) => (
+            <div class={classe(c, largura(c))}>
+              {c.tipo === 'booleano' ? (
+                <label class="caixa">
+                  <input type="checkbox" name={c.nome} checked={dados[c.nome] === true} />
+                  {rotuloCampo(c, lingua)}
+                </label>
+              ) : c.tipo === 'escolhas' ? (
+                <span class="rotulo">{rotuloCampo(c, lingua)}</span>
+              ) : (
+                <label for={c.nome}>
+                  {rotuloCampo(c, lingua)}
+                  {opcional(c) && <span class="opcional"> {t('col.opcional')}</span>}
+                  {c.tipo === 'lista' && <span class="opcional"> {t('col.umaPorLinha')}</span>}
+                </label>
+              )}
+              {c.tipo === 'texto-longo' && (
+                <textarea id={c.nome} name={c.nome} class="alto" placeholder={texto(c.pista.exemplo)}>{v(c.nome)}</textarea>
+              )}
+              {c.tipo === 'lista' && <textarea id={c.nome} name={c.nome} placeholder={texto(c.pista.exemplo)}>{v(c.nome)}</textarea>}
+              {c.tipo === 'escolha' && (
+                <select id={c.nome} name={c.nome}>
+                  <option value="">{c.obrigatorio ? t('col.escolher') : t('col.nenhum')}</option>
+                  {c.opcoes.map((o) => (
+                    <option value={o} selected={v(c.nome) === o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {c.tipo === 'referencia' && (
+                <select id={c.nome} name={c.nome}>
+                  <option value="">{c.obrigatorio ? t('col.escolher') : t('col.nenhum')}</option>
+                  {(referencias[c.nome] ?? []).map((o) => (
+                    <option value={o.id} selected={v(c.nome) === o.id}>
+                      {o.nome}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {c.tipo === 'escolhas' && (
+                <div class="caixas">
+                  {c.opcoes.map((o) => (
+                    <label class="caixa">
+                      <input type="checkbox" name={c.nome} value={o} checked={Array.isArray(dados[c.nome]) && (dados[c.nome] as unknown[]).includes(o)} />
+                      {o}
+                    </label>
+                  ))}
+                </div>
+              )}
+              {c.tipo === 'data' && <input id={c.nome} name={c.nome} type="date" value={dia(v(c.nome))} />}
+              {['texto', 'numero', 'email', 'telefone', 'url'].includes(c.tipo) && (
+                <input
+                  id={c.nome}
+                  name={c.nome}
+                  type="text"
+                  value={v(c.nome)}
+                  placeholder={texto(c.pista.exemplo)}
+                  inputmode={c.tipo === 'numero' ? 'decimal' : c.tipo === 'email' ? 'email' : c.tipo === 'telefone' ? 'tel' : c.tipo === 'url' ? 'url' : undefined}
+                />
+              )}
+              {c.pista.ajuda && <p class="ajuda">{texto(c.pista.ajuda)}</p>}
+              {erros[c.nome] && <span class="erro">{erros[c.nome]}</span>}
+            </div>
+          ));
+          if (campos.length === 0) return null;
+          return interna ? <div class="c9 grelha-interna">{campos}</div> : campos;
+        })
+      }
+      {
+        corpo !== null && (
+          <div class="campo c12">
+            <label for="__corpo">{texto(colecao.pistas.corpo?.rotulo) ?? t('col.texto')}</label>
+            <textarea id="__corpo" name="__corpo" class="alto">{corpo}</textarea>
+            <p class="ajuda">{texto(colecao.pistas.corpo?.ajuda) ?? t('col.textoAjuda')}</p>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    sufixos.length > 0 && (
+      <section role="tabpanel" id="tab-traducoes" aria-labelledby="sep-traducoes" class="cartao" hidden>
+        <p class="ajuda" style="margin:0 0 1rem">
+          {t('col.traducoesAjuda', { lingua: linguaPrincipal })}
+        </p>
+        <div class="grelha">
+          {sufixos.map((s) => (
+            <details class="lingua" open={traduziveis.some((c) => Boolean(v(c.nome + s)))}>
+              <summary>{nomeLingua(s.slice(1), lingua)}</summary>
+              <div class="grelha">
+                {traduziveis
+                  .filter((c) => c.traducoes.includes(s))
+                  .map((c) => (
+                    <div class="campo">
+                      <label for={c.nome + s}>{rotuloCampo(c, lingua)}</label>
+                      {c.tipo === 'texto-longo' || c.tipo === 'lista' ? (
+                        <textarea id={c.nome + s} name={c.nome + s} class={c.tipo === 'texto-longo' ? 'alto' : undefined}>{v(c.nome + s)}</textarea>
+                      ) : (
+                        <input id={c.nome + s} name={c.nome + s} type="text" value={v(c.nome + s)} placeholder={c.soTraducoes ? undefined : v(c.nome)} />
+                      )}
+                    </div>
+                  ))}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+    )
+  }
+</form>
+
+<div class="rodape-form" data-rodape>
+  <div class="dentro">
+    <span class="estado-form" data-estado-form></span>
+    {cancelar && <a class="btn btn-texto" href={cancelar}>{t('col.cancelar')}</a>}
+    <button class="btn btn-ouro" type="submit" form="form-colecao">{novo ? t('col.criar') : t('col.guardar')}</button>
+  </div>
+</div>

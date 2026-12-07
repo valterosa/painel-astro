@@ -1,0 +1,154 @@
+---
+/* Editar uma entrada de uma coleção, criar uma nova (…/novo) ou apagá-la (se a config deixar). */
+import Painel from '../../ui/Painel.astro';
+import FormColecao from '../../ui/FormColecao.astro';
+import { ErroArmazem, obterArmazem } from '../../nucleo/armazem';
+import {
+  alteracoesApagar,
+  alteracoesEntrada,
+  caminhoImagem,
+  colecaoDoPedido,
+  colecoes,
+  formatoNovo,
+  idDoUrl,
+  idNovo,
+  idValido,
+  lerColecao,
+  lerFormulario,
+  pastaDe,
+  rotuloColecao,
+  urlEntrada,
+  urlNoSite,
+  valorResumo,
+  valoresIniciais,
+} from '../../nucleo/colecoes';
+import { interfacePainel } from '../../nucleo/config';
+import type { Dados } from '../../nucleo/conteudo';
+import type { Erros } from '../../nucleo/formulario';
+import { avisoDoUrl, comAviso, estadoSeguro } from '../../nucleo/pagina';
+import { rotulo } from '../../i18n';
+
+export const prerender = false;
+
+const base = colecaoDoPedido(Astro.params, Astro.url);
+const { lingua, t } = interfacePainel(Astro.locals);
+const naoEncontrada = () => new Response(t('col.naoEncontrada'), { status: 404 });
+if (!base) return naoEncontrada();
+
+const id = idDoUrl(Astro.params.id ?? base.unico ?? '');
+if (!id) return Astro.redirect(base.caminho, 302);
+const novo = id === 'novo' && !base.unico;
+if (!novo && !idValido(id)) return naoEncontrada();
+if (base.unico && id !== base.unico) return naoEncontrada();
+
+const armazem = obterArmazem(Astro.url);
+const { colecao, entradas } = await lerColecao(armazem, base);
+const atual = novo ? null : (entradas.find((e) => e.id === id) ?? null);
+if (!novo && !atual) return naoEncontrada();
+
+// Entradas novas em subpastas (ex.: perguntas/pt): a pasta escolhe-se no formulário.
+const pastas = [...new Set(entradas.map((e) => pastaDe(e.id)).filter(Boolean))].sort();
+let pastaEscolhida = Astro.url.searchParams.get('pasta') ?? pastas[0] ?? '';
+
+// Opções das referências (ex.: consultor → coleção consultores).
+const referencias: Record<string, { id: string; nome: string }[]> = {};
+for (const campo of colecao.campos.filter((c) => c.tipo === 'referencia' && c.referencia)) {
+  const outra = colecoes().find((c) => c.nome === campo.referencia);
+  if (!outra) continue;
+  const lidas = await lerColecao(armazem, outra);
+  referencias[campo.nome] = lidas.entradas.map((e) => ({
+    id: e.id,
+    nome: (lidas.colecao.titulo ? valorResumo(lidas.colecao, e, lidas.colecao.titulo) : '') || e.id,
+  }));
+}
+
+const lista = colecao.unico ? null : colecao.caminho;
+const destino = (entrada: string) => (colecao.unico ? colecao.caminho : urlEntrada(colecao, entrada));
+const temCorpo = novo ? formatoNovo(entradas) === 'md' : atual?.formato === 'md';
+let dados: Dados = atual?.dados ?? valoresIniciais(colecao, entradas.filter((e) => pastaDe(e.id) === pastaEscolhida));
+let corpo: string | null = temCorpo ? (atual?.corpo ?? '') : null;
+let erros: Erros = {};
+let aviso = avisoDoUrl(Astro.url, lingua);
+if (aviso && Astro.url.searchParams.get('aviso') === 'entrada-criada' && colecao.pistas.criado) {
+  aviso = { tipo: 'ok', texto: rotulo(colecao.pistas.criado, lingua) };
+}
+const nomeColecao = rotuloColecao(colecao, lingua);
+const autor = Astro.locals.painel?.email ?? '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  try {
+    if (form.get('__acao') === 'apagar') {
+      if (!colecao.apagar || !atual) return new Response(null, { status: 403 });
+      await armazem.gravar(alteracoesApagar(colecao, atual), `${nomeColecao}: apagar ${id}`, autor);
+      return Astro.redirect(comAviso(colecao.caminho, 'entrada-apagada'), 303);
+    }
+    const r = lerFormulario(colecao, form, lingua, { atual, opcoesReferencias: Object.fromEntries(Object.entries(referencias).map(([k, v]) => [k, v.map((o) => o.id)])), temCorpo });
+    if (novo && pastas.length > 0) {
+      const escolhida = String(form.get('__pasta') ?? '');
+      pastaEscolhida = pastas.includes(escolhida) ? escolhida : (pastas[0] ?? '');
+    }
+    dados = { ...dados, ...r.valores };
+    if (r.corpo !== null) corpo = r.corpo;
+    erros = r.erros;
+    if (Object.keys(erros).length === 0) {
+      const destinoId = novo ? idNovo(colecao, entradas, pastaEscolhida, r.valores) : id;
+      const alteracoes = alteracoesEntrada(colecao, destinoId, atual, atual?.formato ?? formatoNovo(entradas), r);
+      if (alteracoes.length > 0) await armazem.gravar(alteracoes, `${nomeColecao}: ${novo ? 'criar' : 'editar'} ${destinoId}`, autor);
+      return Astro.redirect(comAviso(destino(destinoId), novo ? 'entrada-criada' : 'guardado'), 303);
+    }
+  } catch (e) {
+    console.error('[painel] coleção', colecao.nome, e);
+    aviso = { tipo: 'erro', texto: e instanceof ErroArmazem ? e.message : t('col.erro.guardar') };
+  }
+}
+
+const estado = await estadoSeguro(armazem);
+const imagens = Object.fromEntries(colecao.campos.filter((c) => c.tipo === 'imagem').map((c) => [c.nome, atual ? caminhoImagem(atual, c.nome) : '']));
+const nomeEntrada = atual && colecao.titulo ? valorResumo(colecao, atual, colecao.titulo) : '';
+const titulo = colecao.unico
+  ? nomeColecao
+  : novo
+    ? colecao.pistas.novo
+      ? rotulo(colecao.pistas.novo, lingua)
+      : `${nomeColecao}: ${t('col.novo').toLowerCase()}`
+    : nomeEntrada || id;
+const noSite = novo ? null : urlNoSite(colecao, id);
+---
+
+<Painel titulo={titulo} estado={estado} aviso={aviso}>
+  <div class="cabecalho">
+    <div>
+      {lista && <div class="migalhas"><a href={lista}>{nomeColecao}</a> /</div>}
+      <h1>{titulo}</h1>
+      {colecao.unico && colecao.pistas.descricao && <p>{rotulo(colecao.pistas.descricao, lingua)}</p>}
+    </div>
+    {
+      noSite && (
+        <a class="btn" href={noSite} target="_blank" rel="noopener">
+          {t('col.verNoSite')}
+        </a>
+      )
+    }
+  </div>
+  <FormColecao
+    colecao={colecao}
+    dados={dados}
+    corpo={corpo}
+    erros={erros}
+    imagens={imagens}
+    novo={novo}
+    pastas={novo ? pastas : []}
+    pastaEscolhida={pastaEscolhida}
+    referencias={referencias}
+    cancelar={lista}
+  />
+  {
+    colecao.apagar && atual && (
+      <form method="post" class="apagar-entrada" data-confirmar={t('col.apagarConfirmar', { nome: nomeEntrada || id })}>
+        <input type="hidden" name="__acao" value="apagar" />
+        <button class="btn btn-texto" type="submit">{t('col.apagar')}</button>
+      </form>
+    )
+  }
+</Painel>

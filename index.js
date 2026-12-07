@@ -14,6 +14,8 @@
  *  - antes de cada build, verifica os textos das páginas (ver scripts/verificar-textos.mjs).
  */
 import { envField } from 'astro/config';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { definirPainel } from './config.js';
 import { ligarPonteLocal } from './src/ponte-local.js';
@@ -47,7 +49,7 @@ export default function painel(entrada) {
             },
           },
           vite: {
-            plugins: [moduloVirtual(config)],
+            plugins: [moduloVirtual(config, () => raiz)],
             ssr: { noExternal: ['painel-astro'] },
           },
         });
@@ -66,6 +68,18 @@ export default function painel(entrada) {
           rota('/painel/mensagens', './src/rotas/mensagens/index.astro');
           rota('/painel/mensagens/[id]', './src/rotas/mensagens/[id].astro');
         }
+        // Coleções: as automáticas em /painel/c/<coleção>; as que têm `caminho` também nesse endereço.
+        rota('/painel/c/[colecao]', './src/rotas/colecoes/lista.astro');
+        rota('/painel/c/[colecao]/[...id]', './src/rotas/colecoes/entrada.astro');
+        for (const c of Object.values(config.colecoes.definidas)) {
+          if (!c.caminho) continue;
+          if (c.unico) {
+            rota(c.caminho, './src/rotas/colecoes/entrada.astro');
+          } else {
+            rota(c.caminho, './src/rotas/colecoes/lista.astro');
+            rota(`${c.caminho}/[...id]`, './src/rotas/colecoes/entrada.astro');
+          }
+        }
         addMiddleware({ entrypoint: ficheiro('./src/middleware.ts'), order: 'pre' });
       },
 
@@ -78,6 +92,13 @@ export default function painel(entrada) {
 
       'astro:server:setup': ({ server }) => {
         ligarPonteLocal(server, raiz, config.armazem.pastas);
+        // Um esquema novo ou alterado (content.config.ts) aparece no painel sem reiniciar.
+        server.watcher.add(join(raiz, '.astro/collections'));
+        server.watcher.on('all', (_evento, caminho) => {
+          if (!caminho.endsWith('.schema.json') || !caminho.includes('.astro')) return;
+          const modulo = server.moduleGraph.getModuleById(RESOLVIDO);
+          if (modulo) server.moduleGraph.invalidateModule(modulo);
+        });
       },
 
       'astro:build:start': ({ logger }) => {
@@ -93,7 +114,56 @@ export default function painel(entrada) {
   };
 }
 
-function moduloVirtual(config) {
+/**
+ * Esquemas JSON das coleções que o Astro gera em .astro/collections (no sync, antes do Vite).
+ * Ficam no módulo virtual para o Worker não ter de ler ficheiros. Só entram as coleções com pasta
+ * no disco (um esquema antigo de uma coleção que já não existe fica de fora).
+ */
+function lerEsquemas(config, raiz) {
+  const pasta = join(raiz, '.astro/collections');
+  const esquemas = {};
+  if (!existsSync(pasta)) return esquemas;
+  const { automaticas, excluir, definidas } = config.colecoes;
+  const fora = new Set([...excluir, ...(config.textos ? [config.textos.paginas] : [])]);
+  for (const ficheiro of readdirSync(pasta)) {
+    if (!ficheiro.endsWith('.schema.json')) continue;
+    const nome = ficheiro.slice(0, -'.schema.json'.length);
+    const pistas = definidas[nome];
+    if (fora.has(nome) || (!automaticas && !pistas)) continue;
+    const dir = pistas?.pasta ?? `src/content/${nome}`;
+    if (!existsSync(join(raiz, dir))) continue;
+    let esquema;
+    try {
+      esquema = JSON.parse(readFileSync(join(pasta, ficheiro), 'utf8'));
+    } catch {
+      continue;
+    }
+    // Só coleções com campos conhecidos (um z.record, por exemplo, não dá formulário).
+    if (esquema?.type !== 'object' || !esquema.properties) continue;
+    esquemas[nome] = esquema;
+  }
+  // As pistas têm de corresponder ao que existe: um erro claro no build é melhor do que um campo perdido.
+  for (const [nome, pistas] of Object.entries(definidas)) {
+    if (fora.has(nome)) continue;
+    const esquema = esquemas[nome];
+    if (!esquema) throw new Error(`[painel-astro] painel.config: colecoes.${nome} não corresponde a nenhuma coleção com pasta (${pistas.pasta ?? `src/content/${nome}`})`);
+    const existe = (campo) => campo in esquema.properties || Object.keys(esquema.properties).some((p) => p.startsWith(campo + '_'));
+    for (const campo of Object.keys(pistas.campos)) {
+      if (!existe(campo)) throw new Error(`[painel-astro] painel.config: colecoes.${nome}.campos.${campo} não existe no esquema da coleção`);
+    }
+    for (const campo of [pistas.titulo, pistas.miniatura, pistas.ordem, pistas.idDe, ...(pistas.resumo ?? [])]) {
+      if (campo && !existe(campo)) throw new Error(`[painel-astro] painel.config: colecoes.${nome} usa o campo "${campo}", que não existe no esquema`);
+    }
+  }
+  for (const item of config.menu) {
+    if (typeof item === 'string' && item !== 'textos' && item !== 'mensagens' && !esquemas[item]) {
+      throw new Error(`[painel-astro] painel.config: o menu tem "${item}", que não é uma coleção do site`);
+    }
+  }
+  return esquemas;
+}
+
+function moduloVirtual(config, raiz) {
   return {
     name: 'painel-astro:config',
     resolveId(id) {
@@ -105,7 +175,8 @@ function moduloVirtual(config) {
       const paginas = config.textos
         ? `import.meta.glob('/src/content/${config.textos.paginas}/*.yaml', { query: '?raw', import: 'default', eager: true })`
         : '{}';
-      return `export const config = ${JSON.stringify(config)};\nexport const ficheirosPaginas = ${paginas};\n`;
+      const esquemas = lerEsquemas(config, raiz());
+      return `export const config = ${JSON.stringify(config)};\nexport const ficheirosPaginas = ${paginas};\nexport const esquemas = ${JSON.stringify(esquemas)};\n`;
     },
   };
 }

@@ -11,6 +11,8 @@ declare module 'virtual:painel/config' {
   export const config: import('painel-astro/config').ConfigCompleta;
   /** Ficheiros das páginas (texto YAML), por caminho a partir da raiz do site. */
   export const ficheirosPaginas: Record<string, string>;
+  /** Esquemas JSON das coleções editáveis no painel (de .astro/collections), por nome. */
+  export const esquemas: Record<string, { type: 'object'; properties: Record<string, unknown>; required?: string[] }>;
 }
 
 declare module 'cloudflare:workers' {

@@ -1,0 +1,67 @@
+---
+/*
+ * Lista de uma coleção (/painel/c/<coleção> ou o `caminho` da config). Uma coleção de um só ficheiro
+ * (`unico`) abre logo o formulário.
+ */
+import Painel from '../../ui/Painel.astro';
+import { obterArmazem } from '../../nucleo/armazem';
+import { caminhoImagem, colecaoDoPedido, lerColecao, pastaDe, rotuloColecao, urlEntrada, valorResumo } from '../../nucleo/colecoes';
+import { config, interfacePainel } from '../../nucleo/config';
+import { avisoDoUrl, estadoSeguro, imagemPainel } from '../../nucleo/pagina';
+import { nomeLingua, rotulo } from '../../i18n';
+
+export const prerender = false;
+
+const base = colecaoDoPedido(Astro.params, Astro.url);
+const { lingua, t } = interfacePainel(Astro.locals);
+if (!base) return new Response(t('col.naoEncontrada'), { status: 404 });
+if (base.unico) return Astro.rewrite(`/painel/c/${base.nome}/${base.unico}${Astro.url.search}`);
+
+const armazem = obterArmazem(Astro.url);
+const [{ colecao, entradas }, estado] = await Promise.all([lerColecao(armazem, base), estadoSeguro(armazem)]);
+const titulo = rotuloColecao(colecao, lingua);
+const resumo = colecao.pistas.resumo ?? [];
+// Subpastas por língua: a principal primeiro, depois pela ordem das línguas do site.
+const posicao = (g: string) => (g === config.linguas.principal ? -1 : config.linguas.conteudo.includes(g) ? config.linguas.conteudo.indexOf(g) : 99);
+const grupos = [...new Set(entradas.map((e) => pastaDe(e.id)))].sort((a, b) => posicao(a) - posicao(b) || a.localeCompare(b));
+const nomeGrupo = (g: string) => (g.length <= 3 ? nomeLingua(g, lingua) : g);
+const textoNovo = colecao.pistas.novo ? rotulo(colecao.pistas.novo, lingua) : t('col.novo');
+---
+
+<Painel titulo={titulo} estado={estado} aviso={avisoDoUrl(Astro.url, lingua)}>
+  <div class="cabecalho">
+    <div>
+      <h1>{titulo}</h1>
+      {colecao.pistas.descricao && <p>{rotulo(colecao.pistas.descricao, lingua)}</p>}
+    </div>
+    <a class="btn btn-azul" href={`${colecao.caminho}/novo`}>+ {textoNovo}</a>
+  </div>
+  {entradas.length === 0 && <p class="ajuda">{t('col.vazia')}</p>}
+  {
+    grupos.map((g) => (
+      <>
+        {g && <h2 class="grupo-colecao">{nomeGrupo(g)}</h2>}
+        <div class="pessoas">
+          {entradas
+            .filter((e) => pastaDe(e.id) === g)
+            .map((e) => {
+              const img = colecao.miniatura ? caminhoImagem(e, colecao.miniatura) : '';
+              const nome = colecao.titulo ? valorResumo(colecao, e, colecao.titulo) : '';
+              return (
+                <a class={`pessoa ${colecao.miniatura ? '' : 'sem-miniatura'}`} href={urlEntrada(colecao, e.id)}>
+                  {colecao.miniatura && (img ? <img src={imagemPainel(img)} alt="" loading="lazy" /> : <span class="miniatura-vazia" />)}
+                  <div>
+                    <h3>{nome || e.id}</h3>
+                    {resumo.map((campo) => {
+                      const valor = valorResumo(colecao, e, campo);
+                      return valor && <p>{valor}</p>;
+                    })}
+                  </div>
+                </a>
+              );
+            })}
+        </div>
+      </>
+    ))
+  }
+</Painel>

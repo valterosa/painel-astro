@@ -1,8 +1,8 @@
-import { config, ficheirosPaginas } from 'virtual:painel/config';
+import { config, ficheirosPaginas, esquemas } from 'virtual:painel/config';
 import { tradutor, type LinguaPainel } from '../i18n';
 
 /* A configuração do painel deste site (painel.config.ts), já completa. */
-export { config, ficheirosPaginas };
+export { config, ficheirosPaginas, esquemas };
 
 export const COOKIE_LINGUA = 'painel_lingua';
 

@@ -78,10 +78,11 @@ const nomeCampo = (c: string): string => {
   const chave = `msg.campo.${c}` as Parameters<typeof t>[0];
   return t(chave);
 };
-const linhas: [string, string][] = [
+const todas: [string, string][] = [
   ...opcoes.ficha.map((c): [string, string] => [nomeCampo(c), c === 'lingua' ? nomeLingua(String(m.lingua), lingua) : String(m[c] ?? '')]),
   [t('msg.campo.recebida'), dataCompleta(m.criada, lingua)],
-].filter(([, v]) => v);
+];
+const linhas = todas.filter(([, v]) => v);
 ---
 
 <Painel titulo={t('msg.de', { nome: String(m.nome) })} estado={estado}>

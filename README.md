@@ -12,6 +12,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
   - em produção, GitHub: cada "Guardar" é um commit no ramo `painel-rascunho` e "Publicar" faz merge no ramo do site;
   - em `astro dev`, modo local: grava diretamente nos ficheiros.
 - **Textos (editor visual):** a página do site aparece numa moldura e escreve-se por cima dos elementos com `data-ed`.
+- **Coleções (formulários automáticos):** cada coleção do `content.config.ts` passa a ser uma secção do painel, com lista e formulário, sem código de painel.
 - **Mensagens (opcional):** caixa dos formulários do site numa base D1.
 - **Verificação dos textos:** corre antes de cada build e faz a build falhar se uma página tiver texto escrito no código.
 - **Peças para as secções próprias do site:** `Painel.astro`, armazém, avisos, formulários e galeria de fotografias.
@@ -83,6 +84,62 @@ const { v, p, m } = await textosPagina('inicio', lang);
 ```
 
 Para textos de outros ficheiros (ex.: `src/content/pilares/01.yaml`), usa-se `marca(ficheiro, campo)`. A pasta tem de estar em `textos.pastas`.
+
+## Coleções (formulários automáticos)
+
+Cada coleção do `content.config.ts` aparece no painel em `/painel/c/<coleção>`, com uma lista e um formulário. Os campos vêm do esquema que o Astro gera (`.astro/collections/<coleção>.schema.json`). Basta acrescentar a coleção ao site; não é preciso código de painel.
+
+| No esquema | No formulário |
+|---|---|
+| `z.string()` | texto (longo se os valores tiverem parágrafos ou mais de 120 caracteres) |
+| `z.enum([...])` | lista de escolha |
+| `z.number()` | número |
+| `z.boolean()` | caixa de seleção |
+| `z.array(z.string())` | caixa de texto, um por linha |
+| `z.coerce.date()` | data |
+| `reference('outra')` | lista de escolha com as entradas da outra coleção |
+| `image()` | fotografia (reduzida no browser e gravada em `src/assets/<coleção>/<id>.<ext>`) |
+| corpo de um `.md` | "Texto" |
+
+- Campos com o sufixo de uma língua do conteúdo (`cargo_en`, `cargo_es`) vão para o separador **Traduções**.
+- Os obrigatórios vêm do esquema.
+- Ao gravar, só os campos que mudam são reescritos. Gravar sem mexer deixa o ficheiro igual.
+- Ficheiros em subpastas (ex.: `perguntas/pt/01.md`) aparecem agrupados. Uma entrada nova pede a subpasta.
+- Uma entrada nova recebe o número seguinte (`07.yaml`) se os ficheiros forem numerados. Caso contrário, o nome vem do título. Depois o nome do ficheiro nunca muda.
+- Apagar só aparece com `apagar: true`.
+
+O que o esquema não diz vai em **pistas** na `painel.config.ts`. Tudo é opcional:
+
+```ts
+colecoes: {
+  excluir: ['imoveis'],                // coleções com secção própria (a pasta das páginas de Textos já fica de fora)
+  equipa: {
+    rotulo: { pt: 'Equipa', en: 'Team' },
+    novo: { pt: 'Nova pessoa', en: 'New person' },
+    descricao: { pt: 'Aparecem na página Sobre.' },
+    caminho: '/painel/equipa',         // endereço no painel (por omissão /painel/c/equipa)
+    titulo: 'nome', resumo: ['cargo'], miniatura: 'foto', ordem: 'ordem',
+    idDe: 'nome',                      // nome do ficheiro de uma entrada nova
+    verNoSite: '/equipa/{id}',
+    apagar: true,
+    campos: {
+      foto: { tipo: 'imagem', pasta: 'src/assets/equipa' },
+      bio: { tipo: 'texto-longo', rotulo: { pt: 'Apresentação' }, ajuda: { pt: 'Uma linha em branco entre parágrafos.' } },
+      telefone: { tipo: 'telefone', indicativo: '+351' },
+      email: { tipo: 'email' },
+      site: { tipo: 'url' },           // tem de começar por https://
+      nif: { limpar: 'espacos', padrao: '^\\d{9}$', erro: { pt: 'O NIF tem 9 algarismos.' } },
+      nomeCurto: { seVazio: { campo: 'nome', palavras: 2 } },
+    },
+  },
+  definicoes: { unico: 'site', caminho: '/painel/definicoes' },   // um só ficheiro: abre o formulário direto
+},
+menu: ['equipa', 'textos', 'definicoes'],   // nomes de coleções no menu
+```
+
+Sem `menu` na config, as coleções entram todas no menu, a seguir a Textos e Mensagens. Uma pista para um campo que não existe no esquema faz a build falhar com uma mensagem clara.
+
+Nos endereços do painel, as subpastas aparecem com `~` (`/painel/c/perguntas/pt~01`). Um segmento `/pt/` seria apanhado pelo i18n do Astro.
 
 ## Secções próprias do site
 
