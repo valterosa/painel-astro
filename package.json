@@ -1,6 +1,6 @@
 {
   "name": "painel-astro",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Painel /painel reutilizável para sites Astro: textos, coleções, rascunho e Publicar.",
   "type": "module",
   "license": "UNLICENSED",

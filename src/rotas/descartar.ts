@@ -11,7 +11,10 @@ export const POST: APIRoute = async ({ request, url, redirect }) => {
     await obterArmazem(url).descartar();
     // A página onde estava pode ser de uma entrada que só existia no rascunho (ex.: um imóvel novo):
     // volta à lista da secção.
-    const lista = voltar.split('/').length > 3 ? voltar.split('/').slice(0, 3).join('/') : voltar;
+    // (/painel/imoveis/x → /painel/imoveis; /painel/c/perguntas/pt~01 → /painel/c/perguntas)
+    const partes = voltar.split('/');
+    const tamanho = partes[2] === 'c' ? 4 : 3;
+    const lista = partes.length > tamanho ? partes.slice(0, tamanho).join('/') : voltar;
     return redirect(comAviso(lista, 'descartado'), 303);
   } catch (e) {
     console.error('[painel] descartar', e);

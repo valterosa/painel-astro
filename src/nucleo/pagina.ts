@@ -50,7 +50,7 @@ export async function estadoSeguro(armazem: Armazem): Promise<Estado | null> {
 /** Para onde voltar depois de uma ação (só caminhos do próprio painel). */
 export function destinoSeguro(valor: FormDataEntryValue | null): string {
   const texto = typeof valor === 'string' ? valor : '';
-  return /^\/painel(\/[a-z0-9/-]*)?$/.test(texto) ? texto : '/painel';
+  return /^\/painel(\/[a-z0-9/~_-]*)?$/i.test(texto) ? texto : '/painel';
 }
 
 export function comAviso(caminho: string, aviso: string): string {
