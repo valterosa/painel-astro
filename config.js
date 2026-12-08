@@ -9,6 +9,8 @@
  * Os tipos estão em config.d.ts.
  */
 
+import { ICONES } from './src/ui/icones.js';
+
 const MODULOS = new Set(['textos', 'mensagens']);
 const NOME_COLECAO = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
 const TIPOS_CAMPO = new Set(['texto', 'texto-longo', 'numero', 'booleano', 'data', 'escolha', 'lista', 'imagem', 'referencia', 'email', 'telefone', 'url', 'oculto']);
@@ -60,7 +62,10 @@ export function definirPainel(entrada) {
 
   const menuAutomatico = !entrada.menu;
   const menu = entrada.menu ?? [...(textos ? ['textos'] : []), ...(mensagens ? ['mensagens'] : [])];
-  for (const item of menu) {
+  const icone = (nome, onde) => {
+    if (nome !== undefined && !Object.hasOwn(ICONES, nome)) erro(`${onde}: ícone desconhecido "${nome}" (use ${Object.keys(ICONES).join(', ')})`);
+  };
+  const verificarItem = (item) => {
     if (typeof item === 'string') {
       // Uma string que não é módulo é o nome de uma coleção (verificada no build, com os esquemas).
       if (!MODULOS.has(item) && !NOME_COLECAO.test(item)) erro(`menu: entrada inválida "${item}"`);
@@ -68,9 +73,20 @@ export function definirPainel(entrada) {
       if (item === 'mensagens' && !mensagens) erro('menu tem "mensagens" mas falta a secção mensagens');
       if (item === 'textos' && !textos) erro('menu tem "textos" mas textos está desligado');
     } else if (!item?.caminho?.startsWith('/painel/') || !item.rotulo) {
-      erro('cada entrada do menu é "textos", "mensagens", o nome de uma coleção ou { caminho: "/painel/…", rotulo }');
+      erro('cada entrada do menu é "textos", "mensagens", o nome de uma coleção, { caminho: "/painel/…", rotulo } ou um grupo { grupo, itens }');
+    } else {
+      icone(item.icone, `menu ${item.caminho}`);
+    }
+  };
+  for (const item of menu) {
+    if (item && typeof item === 'object' && 'grupo' in item) {
+      if (!item.grupo || !Array.isArray(item.itens) || item.itens.length === 0) erro('cada grupo do menu é { grupo: rótulo, itens: [...] }, com pelo menos uma entrada');
+      item.itens.forEach(verificarItem);
+    } else {
+      verificarItem(item);
     }
   }
+  for (const [nome, c] of Object.entries(colecoes.definidas)) icone(c.icone, `colecoes.${nome}.icone`);
 
   return {
     site: {

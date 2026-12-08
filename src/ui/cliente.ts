@@ -309,3 +309,30 @@ document.addEventListener('keydown', (e) => {
     d.querySelector('summary')?.focus();
   }
 });
+
+/* ---------- menu lateral em ecrãs estreitos: abre por cima da página ---------- */
+{
+  const botao = $<HTMLButtonElement>('.abrir-menu');
+  const lateral = $<HTMLElement>('#lateral');
+  if (botao && lateral) {
+    const definir = (aberto: boolean, devolverFoco = true) => {
+      document.body.classList.toggle('menu-aberto', aberto);
+      botao.setAttribute('aria-expanded', String(aberto));
+      if (aberto) $<HTMLElement>('.fechar-menu', lateral)?.focus();
+      else if (devolverFoco) botao.focus();
+    };
+    botao.addEventListener('click', () => definir(true));
+    $('.fechar-menu', lateral)?.addEventListener('click', () => definir(false));
+    $('[data-fechar-menu]')?.addEventListener('click', () => definir(false));
+    lateral.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a')) definir(false, false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('menu-aberto')) definir(false);
+    });
+    // Ao alargar a janela o menu volta ao lado e deixa de estar "aberto".
+    matchMedia('(min-width: 901px)').addEventListener('change', (e) => {
+      if (e.matches) definir(false, false);
+    });
+  }
+}

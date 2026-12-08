@@ -155,7 +155,7 @@ function lerEsquemas(config, raiz) {
       if (campo && !existe(campo)) throw new Error(`[painel-astro] painel.config: colecoes.${nome} usa o campo "${campo}", que não existe no esquema`);
     }
   }
-  for (const item of config.menu) {
+  for (const item of config.menu.flatMap((i) => (i && typeof i === 'object' && 'grupo' in i ? i.itens : [i]))) {
     if (typeof item === 'string' && item !== 'textos' && item !== 'mensagens' && !esquemas[item]) {
       throw new Error(`[painel-astro] painel.config: o menu tem "${item}", que não é uma coleção do site`);
     }

@@ -1,6 +1,7 @@
 ---
 /*
- * Moldura do painel: barra de topo com o menu, o estado do rascunho, o botão Publicar e a conta.
+ * Moldura do painel: barra de topo (estado do rascunho, Publicar, conta) e menu lateral por grupos.
+ * Em ecrãs estreitos o menu abre por cima da página; no editor de textos fica só com os ícones.
  * Não usa o CSS nem o JavaScript do site público. As secções próprias do site também a usam:
  *   import Painel from 'painel-astro/Painel.astro';
  */
@@ -10,6 +11,7 @@ import { config, interfacePainel } from '../nucleo/config';
 import { rotulo } from '../i18n';
 import { baseMensagens, contarPorLer } from '../modulos/mensagens';
 import { colecoes, entradaMenu } from '../nucleo/colecoes';
+import { svgIcone } from './icones.js';
 import './painel.css';
 
 interface Props {
@@ -27,22 +29,40 @@ const email = Astro.locals.painel?.email ?? '';
 const pendentes = estado?.pendentes.length ?? 0;
 const voltar = Astro.url.pathname;
 const caminho = Astro.url.pathname;
+// Grupos do menu. Sem menu na config: textos e mensagens, depois as coleções ("Conteúdo") e as
+// coleções de um só ficheiro ("Definições"). Itens soltos ficam num grupo sem título.
+type Item = string | { caminho: string; rotulo: Parameters<typeof rotulo>[0]; ativo?: string; icone?: string };
+const brutos: { titulo: string | null; itens: Item[] }[] = [];
+if (config.menuAutomatico) {
+  const cols = colecoes();
+  brutos.push({ titulo: null, itens: config.menu as Item[] });
+  brutos.push({ titulo: t('menu.conteudo'), itens: cols.filter((c) => !c.unico).map((c) => c.nome) });
+  brutos.push({ titulo: t('menu.definicoes'), itens: cols.filter((c) => c.unico).map((c) => c.nome) });
+} else {
+  for (const m of config.menu) {
+    if (typeof m === 'object' && 'grupo' in m) brutos.push({ titulo: rotulo(m.grupo, lingua), itens: m.itens });
+    else if (brutos.at(-1)?.titulo === null) brutos.at(-1)!.itens.push(m);
+    else brutos.push({ titulo: null, itens: [m] });
+  }
+}
+const todos = brutos.flatMap((g) => g.itens);
+
 // Número de mensagens por ler, para o menu (uma falha aqui não impede a página de abrir).
 let porLer = 0;
-const db = config.mensagens && config.menu.includes('mensagens') ? baseMensagens() : null;
+const db = config.mensagens && todos.includes('mensagens') ? baseMensagens() : null;
 if (db) porLer = await contarPorLer(db).catch(() => 0);
 
 const ativo = (prefixo: string) => caminho === prefixo || caminho.startsWith(prefixo + '/');
-// Sem menu na config, as coleções automáticas entram no fim; um nome de coleção vira { caminho, rotulo }.
-const itens = config.menuAutomatico ? [...config.menu, ...colecoes().map((c) => c.nome)] : config.menu;
-const entradas = itens.flatMap((bruto) => {
+const entrada = (bruto: Item) => {
   const item = typeof bruto === 'string' && bruto !== 'textos' && bruto !== 'mensagens' ? entradaMenu(bruto) : bruto;
   if (!item) return [];
-  if (item === 'textos') return { caminho: '/painel/textos', nome: t('menu.textos'), ativo: ativo('/painel/textos'), contador: 0 };
-  if (item === 'mensagens') return { caminho: '/painel/mensagens', nome: t('menu.mensagens'), ativo: ativo('/painel/mensagens'), contador: porLer };
+  if (item === 'textos') return { caminho: '/painel/textos', nome: t('menu.textos'), icone: 'textos', ativo: ativo('/painel/textos'), contador: 0 };
+  if (item === 'mensagens') return { caminho: '/painel/mensagens', nome: t('menu.mensagens'), icone: 'mensagens', ativo: ativo('/painel/mensagens'), contador: porLer };
+  if (typeof item === 'string') return [];
   const marcado = ativo(item.ativo ?? item.caminho) || (config.inicio === item.caminho && caminho === '/painel');
-  return { caminho: item.caminho, nome: rotulo(item.rotulo, lingua), ativo: marcado, contador: 0 };
-});
+  return { caminho: item.caminho, nome: rotulo(item.rotulo, lingua), icone: item.icone ?? 'pasta', ativo: marcado, contador: 0 };
+};
+const grupos = brutos.map((g) => ({ titulo: g.titulo, entradas: g.itens.flatMap(entrada) })).filter((g) => g.entradas.length > 0);
 
 const c = config.site.cores;
 const cores = [
@@ -69,24 +89,14 @@ const outrasLinguas = config.linguas.painel.filter((l) => l !== lingua);
   </head>
   <body class={largo ? 'pagina-larga' : undefined}>
     <header class="topo">
+      <button class="abrir-menu" type="button" aria-controls="lateral" aria-expanded="false" aria-label={t('menu.abrir')}>
+        <Fragment set:html={svgIcone('menu')} />
+        <span>{t('menu.botao')}</span>
+      </button>
       <a class="marca" href="/painel">
         {config.site.logotipo && <img src={config.site.logotipo} alt="" width="32" height="32" />}
         <span>{t('painel')} <b>{config.site.curto}</b></span>
       </a>
-      <nav class="menu">
-        {
-          entradas.map((e) => (
-            <a href={e.caminho} aria-current={e.ativo ? 'page' : undefined}>
-              {e.nome}
-              {e.contador > 0 && (
-                <span class="contador" aria-label={t('menu.porLer', { n: e.contador })}>
-                  {e.contador}
-                </span>
-              )}
-            </a>
-          ))
-        }
-      </nav>
       <div class="acoes">
         {
           estado?.modo === 'github' && (
@@ -155,10 +165,44 @@ const outrasLinguas = config.linguas.painel.filter((l) => l !== lingua);
 
     {estado?.modo === 'local' && <div class="faixa-local">{t('local.faixa')}</div>}
 
-    <main class={largo ? 'conteudo conteudo-largo' : 'conteudo'}>
-      {aviso && <div class={`aviso aviso-${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>{aviso.texto}</div>}
-      <slot />
-    </main>
+    <div class="moldura">
+      <aside class="lateral" id="lateral">
+        <div class="lateral-topo">
+          <span>{t('menu.rotulo')}</span>
+          <button class="fechar-menu" type="button" aria-label={t('menu.fechar')}><Fragment set:html={svgIcone('fechar')} /></button>
+        </div>
+        <nav aria-label={t('menu.rotulo')}>
+          {
+            grupos.map((g) => (
+              <div class="grupo">
+                {g.titulo && <p class="grupo-titulo">{g.titulo}</p>}
+                <ul>
+                  {g.entradas.map((e) => (
+                    <li>
+                      <a href={e.caminho} aria-current={e.ativo ? 'page' : undefined} title={largo ? e.nome : undefined}>
+                        <Fragment set:html={svgIcone(e.icone)} />
+                        <span class="nome">{e.nome}</span>
+                        {e.contador > 0 && (
+                          <span class="contador" aria-label={t('menu.porLer', { n: e.contador })}>
+                            {e.contador}
+                          </span>
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+      </aside>
+      <div class="fundo-menu" data-fechar-menu></div>
+
+      <main class={largo ? 'conteudo conteudo-largo' : 'conteudo'}>
+        {aviso && <div class={`aviso aviso-${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>{aviso.texto}</div>}
+        <slot />
+      </main>
+    </div>
 
     <script>
       import './cliente';

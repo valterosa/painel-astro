@@ -6,7 +6,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 
 ## O que traz
 
-- **Moldura do painel:** barra de topo com menu, estado do rascunho, **Publicar**, **Descartar**, conta e terminar sessão.
+- **Moldura do painel:** menu lateral por grupos, com ícones; barra de topo com o estado do rascunho, **Publicar**, **Descartar**, conta e terminar sessão. Em ecrãs estreitos o menu abre com o botão **Menu**; no editor de textos fica só com os ícones.
 - **Login:** Cloudflare Access. O middleware verifica o JWT (assinatura, AUD, emissor, validade) e, se `PAINEL_EMAILS` estiver definido, confirma também a lista de emails.
 - **Armazém:**
   - em produção, GitHub: cada "Guardar" é um commit no ramo `painel-rascunho` e "Publicar" faz merge no ramo do site;
@@ -137,9 +137,24 @@ colecoes: {
 menu: ['equipa', 'textos', 'definicoes'],   // nomes de coleções no menu
 ```
 
-Sem `menu` na config, as coleções entram todas no menu, a seguir a Textos e Mensagens. Uma pista para um campo que não existe no esquema faz a build falhar com uma mensagem clara.
+Sem `menu` na config, o menu lateral mostra Textos e Mensagens, depois as coleções no grupo "Conteúdo" e as coleções de um só ficheiro no grupo "Definições". Uma pista para um campo que não existe no esquema faz a build falhar com uma mensagem clara.
 
 Nos endereços do painel, as subpastas aparecem com `~` (`/painel/c/perguntas/pt~01`). Um segmento `/pt/` seria apanhado pelo i18n do Astro.
+
+## Menu
+
+O menu fica do lado esquerdo, em grupos com título. Cada item tem um ícone (`icone`, ver `src/ui/icones.js`: casa, edificio, mensagens, textos, pessoas, perguntas, categorias, livro, medalha, empresa, documento, definicoes, pasta, imagem, etiqueta, calendario).
+
+```ts
+menu: [
+  { grupo: { pt: 'Dia a dia', en: 'Day to day' }, itens: [{ caminho: '/painel/imoveis', rotulo: 'Imóveis', icone: 'edificio' }, 'mensagens'] },
+  { grupo: { pt: 'Conteúdo do site' }, itens: ['textos', 'equipa'] },
+  { grupo: { pt: 'Empresa' }, itens: ['definicoes'] },
+],
+colecoes: { equipa: { icone: 'pessoas' } },
+```
+
+Itens fora de um grupo ficam num grupo sem título. Uma coleção sem `icone` usa "pasta" (ou "definicoes", se for de um só ficheiro). Ícones desconhecidos fazem a build falhar.
 
 ## Secções próprias do site
 

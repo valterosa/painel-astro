@@ -208,7 +208,7 @@ export function colecaoDoPedido(params: Record<string, string | undefined>, url:
 export function entradaMenu(nome: string): EntradaMenu | null {
   const c = colecoes().find((x) => x.nome === nome);
   if (!c) return null;
-  return { caminho: c.caminho, rotulo: c.pistas.rotulo ?? humanizar(c.nome) };
+  return { caminho: c.caminho, rotulo: c.pistas.rotulo ?? humanizar(c.nome), icone: c.pistas.icone ?? (c.unico ? 'definicoes' : 'pasta') };
 }
 
 /* ---------- leitura ---------- */

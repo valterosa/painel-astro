@@ -15,6 +15,9 @@
   --vermelho: #b3261e;
   --vermelho-fundo: #fbe9e7;
   --raio: 10px;
+  --largura-menu: 248px;
+  --largura-icones: 64px;
+  --altura-topo: 56px;
   --sombra: 0 1px 2px rgb(24 24 42 / 6%), 0 4px 16px rgb(24 24 42 / 6%);
   color-scheme: light;
 }
@@ -34,19 +37,15 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
 /* ---------- topo ---------- */
 .topo {
   position: sticky; top: 0; z-index: 20;
-  display: flex; align-items: center; gap: 1.5rem;
-  padding: 0.6rem 1.25rem;
+  display: flex; align-items: center; gap: 1rem;
+  min-height: var(--altura-topo); padding: 0.5rem 1.25rem;
   background: var(--azul); color: var(--branco);
 }
 .marca { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; font-size: 1rem; }
 .marca img { border-radius: 6px; background: var(--branco); padding: 3px; }
 .marca b { color: var(--ouro); font-weight: 650; }
-.menu { display: flex; gap: 0.25rem; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.menu a { text-decoration: none; padding: 0.4rem 0.75rem; border-radius: 8px; opacity: 0.8; white-space: nowrap; }
 .marca, .topo .acoes { flex-shrink: 0; }
 .marca span { white-space: nowrap; }
-.menu a:hover { opacity: 1; background: rgb(255 255 255 / 8%); }
-.menu a[aria-current='page'] { opacity: 1; background: rgb(255 255 255 / 12%); }
 .contador { display: inline-block; min-width: 1.35rem; margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 99px; background: var(--ouro); color: var(--azul); font-size: 0.75rem; font-weight: 700; text-align: center; line-height: 1.35rem; }
 .acoes { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end; }
 .acoes form { margin: 0; }
@@ -69,6 +68,71 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
 .conta-email b { font-weight: 600; overflow-wrap: anywhere; }
 .conta-menu .ajuda { margin: 0; font-size: 0.8rem; }
 .faixa-local { background: var(--ouro-fundo); color: var(--ouro-escuro); padding: 0.5rem 1.25rem; font-size: 0.88rem; }
+
+/* ---------- menu lateral ---------- */
+.moldura { display: grid; grid-template-columns: var(--largura-menu) minmax(0, 1fr); align-items: start; }
+.moldura > .conteudo { width: 100%; }
+.lateral {
+  position: sticky; top: var(--altura-topo); height: calc(100dvh - var(--altura-topo)); overflow-y: auto;
+  background: var(--branco); border-right: 1px solid var(--fio); padding: 0.75rem 0.6rem 2rem;
+  scrollbar-width: thin;
+}
+.lateral-topo { display: none; }
+.lateral ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.grupo + .grupo { margin-top: 1rem; }
+.grupo-titulo { margin: 0 0 0.3rem; padding: 0 0.75rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cinza); }
+.lateral a {
+  position: relative; display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.55rem 0.75rem; border-radius: 8px; text-decoration: none; color: var(--texto); font-size: 0.94rem;
+}
+.lateral a .icone-menu { flex-shrink: 0; color: var(--cinza); }
+.lateral a .nome { flex: 1; min-width: 0; }
+.lateral a:hover { background: var(--fundo); }
+.lateral a[aria-current='page'] { background: var(--ouro-fundo); color: var(--ouro-escuro); font-weight: 600; }
+.lateral a[aria-current='page'] .icone-menu { color: var(--ouro-escuro); }
+.lateral a:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; }
+.lateral .contador { margin-left: 0; }
+.abrir-menu, .fechar-menu {
+  display: none; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--cinza); cursor: pointer;
+}
+.abrir-menu { color: var(--branco); width: auto; gap: 0.4rem; padding: 0 0.6rem; font: inherit; font-weight: 600; grid-auto-flow: column; }
+.abrir-menu:hover { background: rgb(255 255 255 / 10%); }
+.fechar-menu:hover { background: var(--fundo); }
+.abrir-menu:focus-visible, .fechar-menu:focus-visible { outline: 2px solid var(--ouro); }
+.fundo-menu { display: none; }
+
+/* No editor de textos o menu fica só com os ícones (o nome aparece ao passar o rato). */
+.pagina-larga .moldura { grid-template-columns: var(--largura-icones) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; align-items: stretch; }
+.pagina-larga .lateral { position: static; height: auto; min-height: 0; padding: 0.6rem 0.5rem; }
+.pagina-larga .lateral .nome, .pagina-larga .grupo-titulo { display: none; }
+.pagina-larga .grupo + .grupo { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--fio); }
+.pagina-larga .lateral a { justify-content: center; padding: 0.6rem 0; }
+.pagina-larga .lateral .contador { position: absolute; top: 2px; right: 2px; min-width: 1.1rem; line-height: 1.1rem; font-size: 0.65rem; padding: 0 0.25rem; }
+
+/* Ecrãs estreitos: o menu abre por cima da página com o botão ☰. */
+@media (max-width: 900px) {
+  .moldura, .pagina-larga .moldura { grid-template-columns: minmax(0, 1fr); }
+  .abrir-menu { display: grid; margin-left: -0.6rem; }
+  .lateral, .pagina-larga .lateral {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; height: auto;
+    width: min(300px, 85vw); padding: 0 0.6rem 2rem;
+    transform: translateX(-102%); visibility: hidden; transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    box-shadow: 0 0 32px rgb(0 0 0 / 20%);
+  }
+  .menu-aberto .lateral { transform: none; visibility: visible; transition: transform 0.2s ease; }
+  .lateral-topo { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.25rem 0.5rem 0.75rem; margin-bottom: 0.25rem; font-weight: 650; color: var(--cinza); }
+  .fechar-menu { display: grid; }
+  .pagina-larga .lateral .nome { display: inline; }
+  .pagina-larga .grupo-titulo { display: block; }
+  .pagina-larga .grupo + .grupo { margin-top: 1rem; padding-top: 0; border-top: 0; }
+  .pagina-larga .lateral a { justify-content: flex-start; padding: 0.55rem 0.75rem; }
+  .pagina-larga .lateral .contador { position: static; }
+  .menu-aberto .fundo-menu { display: block; position: fixed; inset: 0; z-index: 45; background: rgb(24 24 42 / 45%); }
+  .menu-aberto { overflow: hidden; }
+}
+@media (max-width: 420px) { .marca span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lateral { transition: none; } }
 
 /* ---------- layout ---------- */
 .conteudo { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
@@ -173,11 +237,13 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .separadores butt
 .lingua .grelha { padding: 0.5rem 0 1rem; }
 
 .rodape-form {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+  position: fixed; left: var(--largura-menu); right: 0; bottom: 0; z-index: 15;
   background: rgb(255 255 255 / 95%); backdrop-filter: blur(6px); border-top: 1px solid var(--fio);
   padding: 0.7rem 1.25rem;
 }
 .rodape-form .dentro { max-width: 1100px; margin: 0 auto; display: flex; gap: 0.75rem; align-items: center; justify-content: flex-end; }
+.pagina-larga .rodape-form { left: var(--largura-icones); }
+@media (max-width: 900px) { .rodape-form, .pagina-larga .rodape-form { left: 0; } }
 .rodape-form .estado-form { margin-right: auto; color: var(--cinza); font-size: 0.9rem; }
 
 /* ---------- fotografias ---------- */
@@ -207,8 +273,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .separadores butt
 .barra-fotos[hidden] { display: none; }
 
 @media (max-width: 760px) {
-  .topo { flex-wrap: wrap; gap: 0.5rem 1rem; padding: 0.6rem 1rem; }
-  .acoes { width: 100%; justify-content: flex-start; }
+  .topo { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.5rem 1rem; }
   .conteudo { padding: 1rem 1rem 7rem; }
   .c6, .c4, .c3 { grid-column: span 12; }
   .linha { grid-template-columns: 84px 1fr; }

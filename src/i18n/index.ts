@@ -10,7 +10,13 @@ export type Rotulo = string | { pt: string; en?: string };
 const pt = {
   // moldura
   painel: 'Painel',
-  'menu.textos': 'Textos',
+  'menu.textos': 'Textos das páginas',
+  'menu.conteudo': 'Conteúdo',
+  'menu.definicoes': 'Definições',
+  'menu.botao': 'Menu',
+  'menu.abrir': 'Abrir o menu',
+  'menu.fechar': 'Fechar o menu',
+  'menu.rotulo': 'Secções do painel',
   'menu.mensagens': 'Mensagens',
   'menu.porLer': '{n} por ler',
   'topo.pendente1': '1 alteração por publicar',
@@ -218,7 +224,13 @@ export type ChaveTexto = keyof typeof pt;
 
 const en: Record<ChaveTexto, string> = {
   painel: 'Dashboard',
-  'menu.textos': 'Texts',
+  'menu.textos': 'Page texts',
+  'menu.conteudo': 'Content',
+  'menu.definicoes': 'Settings',
+  'menu.botao': 'Menu',
+  'menu.abrir': 'Open the menu',
+  'menu.fechar': 'Close the menu',
+  'menu.rotulo': 'Dashboard sections',
   'menu.mensagens': 'Messages',
   'menu.porLer': '{n} unread',
   'topo.pendente1': '1 change to publish',

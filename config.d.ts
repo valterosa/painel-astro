@@ -7,6 +7,21 @@ export interface EntradaMenu {
   rotulo: Rotulo;
   /** Prefixo que marca a secção como ativa (por omissão, o próprio caminho). */
   ativo?: string;
+  /** Ícone no menu (ver src/ui/icones.js): casa, edificio, mensagens, textos, pessoas, perguntas, categorias, livro, medalha, empresa, documento, definicoes, pasta, imagem, etiqueta, calendario. */
+  icone?: NomeIcone;
+}
+
+export type NomeIcone =
+  | 'casa' | 'edificio' | 'mensagens' | 'textos' | 'pessoas' | 'perguntas' | 'categorias' | 'livro'
+  | 'medalha' | 'empresa' | 'documento' | 'definicoes' | 'pasta' | 'imagem' | 'etiqueta' | 'calendario';
+
+/** Um item do menu: módulo ("textos", "mensagens"), nome de uma coleção ou secção própria do site. */
+export type ItemMenu = string | EntradaMenu;
+
+/** Grupo do menu lateral, com um título por cima (ex.: "Dia a dia"). */
+export interface GrupoMenu {
+  grupo: Rotulo;
+  itens: ItemMenu[];
 }
 
 /** Pistas para um campo de uma coleção (o resto vem do esquema do Astro). */
@@ -39,6 +54,8 @@ export interface PistaCampo {
 export interface PistaColecao {
   /** Nome da secção no menu e no título. */
   rotulo?: Rotulo;
+  /** Ícone no menu (por omissão "pasta", ou "definicoes" numa coleção de um só ficheiro). */
+  icone?: NomeIcone;
   /** Botão e título para criar uma entrada (ex.: "Novo consultor"). */
   novo?: Rotulo;
   /** Frase por baixo do título da lista. */
@@ -99,8 +116,9 @@ export interface ConfigPainel {
   /** Página aberta em /painel. */
   inicio?: string;
   /** Menu do topo: módulos do pacote ("textos", "mensagens"), nomes de coleções e secções do site.
-   *  Sem menu: textos, mensagens e todas as coleções automáticas. */
-  menu?: (string | EntradaMenu)[];
+   *  Pode ter grupos: { grupo: { pt: 'Dia a dia' }, itens: ['imoveis', 'mensagens'] }.
+   *  Sem menu: textos, mensagens e todas as coleções automáticas, em grupos. */
+  menu?: (ItemMenu | GrupoMenu)[];
   /** Formulários automáticos a partir das coleções do Astro (content.config.ts). */
   colecoes?: ConfigColecoes;
   /** Editor visual de textos (painel → Textos). `false` desliga. */
@@ -153,7 +171,7 @@ export interface ConfigCompleta {
   site: { nome: string; curto: string; logotipo: string | null; cores: NonNullable<ConfigPainel['site']['cores']> };
   linguas: { conteudo: string[]; principal: string; painel: ('pt' | 'en')[]; painelPadrao: 'pt' | 'en' };
   inicio: string | null;
-  menu: (string | EntradaMenu)[];
+  menu: (ItemMenu | GrupoMenu)[];
   /** Sem menu na config: as coleções automáticas entram no fim. */
   menuAutomatico: boolean;
   colecoes: { automaticas: boolean; excluir: string[]; definidas: Record<string, PistaColecao & { apagar: boolean; campos: Record<string, PistaCampo> }> };
