@@ -13,7 +13,8 @@ export interface EntradaMenu {
 
 export type NomeIcone =
   | 'casa' | 'edificio' | 'mensagens' | 'textos' | 'pessoas' | 'perguntas' | 'categorias' | 'livro'
-  | 'medalha' | 'empresa' | 'documento' | 'definicoes' | 'pasta' | 'imagem' | 'etiqueta' | 'calendario';
+  | 'medalha' | 'empresa' | 'documento' | 'definicoes' | 'pasta' | 'imagem' | 'etiqueta' | 'calendario'
+  | 'blocos' | 'titulo' | 'lista' | 'chamada' | 'estrela' | 'video' | 'mapa' | 'procurar' | 'formulario' | 'instagram';
 
 /** Um item do menu: módulo ("textos", "mensagens"), nome de uma coleção ou secção própria do site. */
 export type ItemMenu = string | EntradaMenu;
@@ -121,6 +122,19 @@ export interface ConfigPainel {
   menu?: (ItemMenu | GrupoMenu)[];
   /** Formulários automáticos a partir das coleções do Astro (content.config.ts). */
   colecoes?: ConfigColecoes;
+  /** Páginas feitas de blocos (painel → Páginas). Ver README, "Blocos e páginas". */
+  paginas?: {
+    /** Lista dos blocos do site (export default de definirBloco[]). Por omissão src/blocos/index.ts. */
+    blocos?: string;
+    /** Componente à volta dos blocos (cabeçalho, rodapé, SEO). Por omissão src/blocos/Moldura.astro. */
+    moldura?: string;
+    /** Coleção das páginas (por omissão, a de textos.paginas). */
+    colecao?: string;
+    /** Onde ficam as fotografias carregadas nos blocos. Por omissão src/assets/paginas. */
+    pastaImagens?: string;
+    /** Endereços que as páginas novas não podem usar, além dos do painel e das línguas (ex.: ['/imoveis/', '/favoritos']). Terminado em / reserva tudo o que está por baixo. */
+    reservados?: string[];
+  };
   /** Editor visual de textos (painel → Textos). `false` desliga. */
   textos?:
     | false
@@ -189,6 +203,7 @@ export interface ConfigCompleta {
         resumo: string[];
         ligacao: NonNullable<NonNullable<ConfigPainel['mensagens']>['ligacao']> | null;
       };
+  paginas: false | { blocos: string; moldura: string; colecao: string; pastaImagens: string; reservados: string[] };
   armazem: { rascunho: string; pastas: string[] };
 }
 

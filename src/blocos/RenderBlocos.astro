@@ -1,0 +1,33 @@
+---
+/*
+ * Desenha os blocos de uma página, pela ordem do YAML (os ocultos ficam de fora).
+ * Na pré-visualização do painel cada bloco fica dentro de <div data-painel-bloco> (display: contents),
+ * para o editor saber em que bloco se clicou; no site publicado não há nada à volta.
+ */
+import { blocos as definicoes } from 'virtual:painel/blocos';
+import { prepararBlocos } from './preparar';
+import type { Bloco } from './index';
+
+interface Props {
+  blocos: readonly Bloco[];
+  lang: string;
+  pagina: { id: string; caminho: string };
+  /** Ficheiro da página (para as marcas do editor de textos), ex.: src/content/paginas/inicio.yaml */
+  ficheiro: string;
+  previsualizacao?: boolean;
+}
+const { blocos, lang, pagina, ficheiro, previsualizacao = false } = Astro.props;
+const prontos = await prepararBlocos({ definicoes, blocos, lang, pagina, ficheiro, previsualizacao });
+---
+{
+  prontos.map(({ id, tipo, Componente, props }) => {
+    const C = Componente as any;
+    return previsualizacao ? (
+      <div data-painel-bloco={id} data-painel-tipo={tipo} style="display:contents">
+        <C {...props} />
+      </div>
+    ) : (
+      <C {...props} />
+    );
+  })
+}

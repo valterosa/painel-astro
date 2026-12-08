@@ -1,0 +1,115 @@
+---
+/* Lista das páginas feitas de blocos: criar, duplicar e apagar (as fixas não se apagam). */
+import Painel from '../../ui/Painel.astro';
+import { ErroArmazem, obterArmazem } from '../../nucleo/armazem';
+import { config, interfacePainel } from '../../nucleo/config';
+import { objeto } from '../../nucleo/conteudo';
+import { avisoDoUrl, comAviso, estadoSeguro, type Aviso } from '../../nucleo/pagina';
+import { ficheiroPagina, listaBlocos, livre, lerPaginas, paginaNova, textoPagina } from '../../nucleo/paginas';
+import { svgIcone } from '../../ui/icones.js';
+
+export const prerender = false;
+
+const { lingua, t } = interfacePainel(Astro.locals);
+const armazem = obterArmazem(Astro.url);
+const autor = Astro.locals.painel?.email ?? '';
+let aviso: Aviso | undefined = avisoDoUrl(Astro.url, lingua);
+let nomeNova = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const acao = String(form.get('__acao') ?? '');
+  try {
+    const paginas = await lerPaginas(armazem);
+    if (acao === 'nova') {
+      nomeNova = String(form.get('nome') ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (!nomeNova) throw new ErroArmazem(t('pag.erro.nome'));
+      const { id, caminho } = livre(nomeNova, paginas);
+      await armazem.gravar([{ caminho: ficheiroPagina(id), texto: textoPagina(null, paginaNova(nomeNova, caminho, paginas)) }], `Páginas: criar ${id}`, autor);
+      return Astro.redirect(comAviso(`/painel/paginas/${id}`, 'pagina-criada'), 303);
+    }
+    const pagina = paginas.find((p) => p.id === String(form.get('id') ?? ''));
+    if (!pagina) return new Response(t('pag.naoEncontrada'), { status: 404 });
+    if (acao === 'duplicar') {
+      const nome = t('pag.copia', { nome: String(pagina.dados._nome ?? pagina.id) }).slice(0, 80);
+      const { id, caminho } = livre(`${pagina.id}-copia`, paginas);
+      const dados = { ...objeto(pagina.texto), _nome: nome, _caminho: caminho, _ordem: paginaNova(nome, caminho, paginas)._ordem };
+      delete (dados as Record<string, unknown>)._fixa;
+      await armazem.gravar([{ caminho: ficheiroPagina(id), texto: textoPagina(pagina.texto, dados) }], `Páginas: duplicar ${pagina.id} → ${id}`, autor);
+      return Astro.redirect(comAviso(`/painel/paginas/${id}`, 'pagina-criada'), 303);
+    }
+    if (acao === 'apagar') {
+      if (pagina.dados._fixa) throw new ErroArmazem(t('pag.erro.fixa'));
+      await armazem.gravar([{ caminho: pagina.ficheiro, apagar: true }], `Páginas: apagar ${pagina.id}`, autor);
+      return Astro.redirect(comAviso('/painel/paginas', 'pagina-apagada'), 303);
+    }
+    return new Response(null, { status: 400 });
+  } catch (e) {
+    if (!(e instanceof ErroArmazem)) console.error('[painel] páginas', e);
+    aviso = { tipo: 'erro', texto: e instanceof ErroArmazem ? e.message : t('pag.erro.guardar') };
+  }
+}
+
+const [paginas, estado] = await Promise.all([lerPaginas(armazem), estadoSeguro(armazem)]);
+const principal = config.linguas.principal;
+---
+
+<Painel titulo={t('pag.titulo')} estado={estado} aviso={aviso}>
+  <div class="cabecalho">
+    <div>
+      <h1>{t('pag.titulo')}</h1>
+      <p>{t('pag.descricao')}</p>
+    </div>
+  </div>
+
+  <form method="post" class="pg-nova">
+    <input type="hidden" name="__acao" value="nova" />
+    <label for="pg-nome">{t('pag.nova')}</label>
+    <div>
+      <input id="pg-nome" name="nome" required maxlength="80" placeholder={t('pag.novaNome')} value={nomeNova} />
+      <button class="btn btn-azul" type="submit">+ {t('pag.novaCriar')}</button>
+    </div>
+    <p class="ajuda">{t('pag.novaAjuda')}</p>
+  </form>
+
+  {paginas.length === 0 && <p class="ajuda">{t('pag.vazia')}</p>}
+  <ul class="pg-lista">
+    {
+      paginas.map((p) => {
+        const nome = String(p.dados._nome ?? p.id);
+        const caminho = String(p.dados._caminho ?? '');
+        const n = listaBlocos(p.dados).length;
+        return (
+          <li class="pg-linha">
+            <a class="pg-linha-nome" href={`/painel/paginas/${p.id}`}>
+              <span class="pg-linha-icone" set:html={svgIcone('blocos')} />
+              <span>
+                <strong>{nome}</strong>
+                <small>
+                  {caminho} · {t('pag.blocos', { n })}
+                  {p.dados._fixa ? <span class="pg-cadeado" title={t('pag.fixa')} set:html={svgIcone('cadeado')} /> : null}
+                </small>
+              </span>
+            </a>
+            <div class="pg-linha-acoes">
+              <a class="btn btn-pequeno" href={`/painel/paginas/${p.id}`}>{t('pag.editar')}</a>
+              <a class="btn btn-pequeno btn-texto" href={caminho} target="_blank" rel="noopener" lang={principal}>{t('pag.verNoSite')}</a>
+              <form method="post">
+                <input type="hidden" name="__acao" value="duplicar" />
+                <input type="hidden" name="id" value={p.id} />
+                <button class="btn btn-pequeno btn-texto" type="submit">{t('pag.duplicar')}</button>
+              </form>
+              {!p.dados._fixa && (
+                <form method="post" data-confirmar={t('pag.apagarConfirmar', { nome })}>
+                  <input type="hidden" name="__acao" value="apagar" />
+                  <input type="hidden" name="id" value={p.id} />
+                  <button class="btn btn-pequeno btn-texto pg-perigo" type="submit">{t('pag.apagar')}</button>
+                </form>
+              )}
+            </div>
+          </li>
+        );
+      })
+    }
+  </ul>
+</Painel>

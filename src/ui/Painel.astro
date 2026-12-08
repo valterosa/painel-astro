@@ -54,9 +54,10 @@ if (db) porLer = await contarPorLer(db).catch(() => 0);
 
 const ativo = (prefixo: string) => caminho === prefixo || caminho.startsWith(prefixo + '/');
 const entrada = (bruto: Item) => {
-  const item = typeof bruto === 'string' && bruto !== 'textos' && bruto !== 'mensagens' ? entradaMenu(bruto) : bruto;
+  const item = typeof bruto === 'string' && !['textos', 'mensagens', 'paginas'].includes(bruto) ? entradaMenu(bruto) : bruto;
   if (!item) return [];
   if (item === 'textos') return { caminho: '/painel/textos', nome: t('menu.textos'), icone: 'textos', ativo: ativo('/painel/textos'), contador: 0 };
+  if (item === 'paginas') return { caminho: '/painel/paginas', nome: t('menu.paginas'), icone: 'blocos', ativo: ativo('/painel/paginas'), contador: 0 };
   if (item === 'mensagens') return { caminho: '/painel/mensagens', nome: t('menu.mensagens'), icone: 'mensagens', ativo: ativo('/painel/mensagens'), contador: porLer };
   if (typeof item === 'string') return [];
   const marcado = ativo(item.ativo ?? item.caminho) || (config.inicio === item.caminho && caminho === '/painel');

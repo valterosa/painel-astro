@@ -1,0 +1,12 @@
+_nome: "Sobre"
+_caminho: "/sobre"
+_ordem: "2"
+seo_titulo: "Sobre nós"
+seo_titulo_en: "About us"
+blocos:
+  - tipo: "texto"
+    id: "texto"
+    titulo: "Sobre nós"
+    titulo_en: "About us"
+    texto: "Uma página feita só de blocos, criada no painel → Páginas."
+    texto_en: "A page made only of blocks, created in the dashboard → Pages."

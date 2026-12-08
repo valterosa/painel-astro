@@ -1,0 +1,22 @@
+---
+/*
+ * Fotografia de um bloco. No site publicado é o <Image> do Astro (otimizada no build); na
+ * pré-visualização do painel, a fotografia do rascunho ainda não foi otimizada e aparece num <img>.
+ *
+ *   import Imagem from 'painel-astro/Imagem.astro';
+ *   <Imagem src={img('foto')} alt={v('alt')} widths={[800, 1600]} sizes="100vw" />
+ */
+import { Image } from 'astro:assets';
+import type { ImagemBloco } from './index';
+
+type Props = Record<string, unknown> & { src: ImagemBloco | undefined; alt: string };
+const { src, ...resto } = Astro.props;
+const { widths: _w, densities: _d, format: _f, quality: _q, inferSize: _i, ...atributos } = resto;
+---
+{
+  src === undefined ? null : typeof src === 'string' ? (
+    <img src={src} {...atributos} loading={(atributos.loading as 'lazy' | 'eager' | undefined) ?? 'lazy'} decoding="async" />
+  ) : (
+    <Image src={src} {...(resto as any)} />
+  )
+}

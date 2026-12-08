@@ -11,7 +11,7 @@
 
 import { ICONES } from './src/ui/icones.js';
 
-const MODULOS = new Set(['textos', 'mensagens']);
+const MODULOS = new Set(['textos', 'mensagens', 'paginas']);
 const NOME_COLECAO = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
 const TIPOS_CAMPO = new Set(['texto', 'texto-longo', 'numero', 'booleano', 'data', 'escolha', 'lista', 'imagem', 'referencia', 'email', 'telefone', 'url', 'oculto']);
 
@@ -60,6 +60,23 @@ export function definirPainel(entrada) {
 
   const colecoes = lerColecoes(entrada.colecoes, erro);
 
+  // Páginas feitas de blocos (painel → Páginas). Os caminhos são relativos à raiz do site.
+  const paginas = entrada.paginas
+    ? {
+        blocos: entrada.paginas.blocos ?? 'src/blocos/index.ts',
+        moldura: entrada.paginas.moldura ?? 'src/blocos/Moldura.astro',
+        colecao: entrada.paginas.colecao ?? (textos ? textos.paginas : 'paginas'),
+        pastaImagens: entrada.paginas.pastaImagens ?? 'src/assets/paginas',
+        reservados: entrada.paginas.reservados ?? [],
+      }
+    : false;
+  if (paginas) {
+    for (const k of ['blocos', 'moldura', 'pastaImagens']) {
+      if (!/^src\/[a-zA-Z0-9_./-]+$/.test(paginas[k]) || paginas[k].includes('..')) erro(`paginas.${k} tem de ser um caminho dentro de src/ (ex.: "src/blocos/index.ts")`);
+    }
+    if (!NOME_COLECAO.test(paginas.colecao)) erro(`paginas.colecao inválida "${paginas.colecao}"`);
+  }
+
   const menuAutomatico = !entrada.menu;
   const menu = entrada.menu ?? [...(textos ? ['textos'] : []), ...(mensagens ? ['mensagens'] : [])];
   const icone = (nome, onde) => {
@@ -72,6 +89,7 @@ export function definirPainel(entrada) {
       if (!MODULOS.has(item) && colecoes.excluir.includes(item)) erro(`menu tem a coleção "${item}", que está em colecoes.excluir`);
       if (item === 'mensagens' && !mensagens) erro('menu tem "mensagens" mas falta a secção mensagens');
       if (item === 'textos' && !textos) erro('menu tem "textos" mas textos está desligado');
+      if (item === 'paginas' && !paginas) erro('menu tem "paginas" mas falta a secção paginas');
     } else if (!item?.caminho?.startsWith('/painel/') || !item.rotulo) {
       erro('cada entrada do menu é "textos", "mensagens", o nome de uma coleção, { caminho: "/painel/…", rotulo } ou um grupo { grupo, itens }');
     } else {
@@ -101,6 +119,7 @@ export function definirPainel(entrada) {
     menuAutomatico,
     textos,
     mensagens,
+    paginas,
     colecoes,
     armazem: {
       rascunho: entrada.armazem?.rascunho ?? 'painel-rascunho',

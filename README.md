@@ -12,6 +12,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
   - em produção, GitHub: cada "Guardar" é um commit no ramo `painel-rascunho` e "Publicar" faz merge no ramo do site;
   - em `astro dev`, modo local: grava diretamente nos ficheiros.
 - **Textos (editor visual):** a página do site aparece numa moldura e escreve-se por cima dos elementos com `data-ed`.
+- **Páginas feitas de blocos (opcional):** cada página é uma lista de blocos que o cliente reordena, esconde, duplica e apaga; também cria páginas novas, com pré-visualização do rascunho em 3 tamanhos de ecrã e em todas as línguas.
 - **Coleções (formulários automáticos):** cada coleção do `content.config.ts` passa a ser uma secção do painel, com lista e formulário, sem código de painel.
 - **Mensagens (opcional):** caixa dos formulários do site numa base D1.
 - **Verificação dos textos:** corre antes de cada build e faz a build falhar se uma página tiver texto escrito no código.
@@ -84,6 +85,87 @@ const { v, p, m } = await textosPagina('inicio', lang);
 ```
 
 Para textos de outros ficheiros (ex.: `src/content/pilares/01.yaml`), usa-se `marca(ficheiro, campo)`. A pasta tem de estar em `textos.pastas`.
+
+## Páginas e blocos
+
+Com `paginas: {}` na config, cada ficheiro de `src/content/paginas/` passa a ser uma página do site feita de blocos, e o painel ganha a secção **Páginas** (menu: `'paginas'`).
+
+**1. Os blocos do site** (`src/blocos/index.ts`), um por componente:
+
+```ts
+import { campo, definirBloco } from 'painel-astro/blocos';
+export default [
+  definirBloco({
+    tipo: 'texto',
+    nome: { pt: 'Texto', en: 'Text' },              // o que o cliente vê na biblioteca
+    descricao: { pt: 'Título e parágrafos.' },
+    icone: 'textos',                                // ícone do painel (src/ui/icones.js)
+    componente: () => import('./Texto.astro'),      // importado só quando é preciso
+    campos: {
+      titulo: campo.texto({ traduzivel: true, obrigatorio: true, rotulo: { pt: 'Título' } }),
+      texto: campo.textoLongo({ traduzivel: true, paragrafos: true }),
+      foto: campo.imagem(),                          // carregada no próprio bloco
+      ligacao: campo.ligacao(),                      // /contacto, #ancora ou https://
+    },
+    numerado: true,   // recebe "01", "02"… pela ordem na página (semNumero: true no YAML tira-o)
+    fixo: false,      // true: não se move, não se apaga, não se esconde e não está na biblioteca
+    exemplo: { titulo: 'Título' },                   // valores ao acrescentar o bloco
+  }),
+];
+```
+
+Campos: `texto`, `textoLongo`, `imagem`, `ligacao`, `escolha(opcoes)`, `numero`, `caixa`. Os traduzíveis ganham `_en`, `_es`… no YAML.
+
+**2. O componente de cada bloco** recebe `PropsBloco`:
+
+```astro
+---
+import type { PropsBloco } from 'painel-astro/blocos';
+import Imagem from 'painel-astro/Imagem.astro';   // <Image> no build, <img> na pré-visualização
+type Props = PropsBloco;
+const { v, p, m, img, valor, numero, lang } = Astro.props;
+---
+<section>
+  <h2 {...m('titulo')}>{v('titulo')}</h2>
+  {p('texto').map((t) => <p {...m('texto', 'paragrafos')}>{t}</p>)}
+  <Imagem src={img('foto')} alt="" widths={[800, 1600]} sizes="100vw" />
+</section>
+```
+
+`v` dá o texto na língua da página (cai para a principal), `m` a marca do editor de textos, `img` a fotografia, `valor` os outros campos.
+
+**3. A moldura** (`src/blocos/Moldura.astro`): o layout do site à volta dos blocos, com as props `id`, `dados` (o YAML da página, com `seo_titulo`, `seo_descricao`, `seo_imagem`), `lang` e `previsualizacao`.
+
+**4. A coleção** no `content.config.ts`:
+
+```ts
+import { esquemaPaginas } from 'painel-astro/blocos';
+import blocos from './blocos';
+const paginas = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/paginas' }),
+  schema: ({ image }) => esquemaPaginas({ blocos, image, linguas: ['pt', 'en'] }),
+});
+```
+
+**5. O YAML de cada página:**
+
+```yaml
+_nome: "Sobre"          # nome no painel
+_caminho: "/sobre"      # endereço na língua principal (/en/sobre nas outras)
+_ordem: "2"
+_fixa: true             # opcional: não se apaga nem muda de endereço
+seo_titulo: "Sobre nós"
+blocos:
+  - tipo: "texto"
+    id: "texto"
+    titulo: "Sobre nós"
+```
+
+O pacote gera as rotas (`/[...caminho]`, no build) para todas as páginas e línguas; o site não tem `src/pages/` para elas. As outras rotas do site (ex.: `/imoveis/[slug]`) têm prioridade sobre uma página com o mesmo endereço: ponha-as em `paginas.reservados` (ex.: `['/imoveis/', '/favoritos']`; terminado em `/` reserva tudo por baixo) para o painel não as deixar usar.
+
+No painel, **Guardar** valida a página (blocos conhecidos, ligações, fixos no lugar, endereço livre) e grava o YAML e as fotografias novas (`paginas.pastaImagens`, por omissão `src/assets/paginas`) num só commit. O ficheiro é alterado bloco a bloco: o que não muda fica igual. A pré-visualização é desenhada no momento (`/painel/previsualizar/<id>`), com o rascunho.
+
+Opções: `paginas: { blocos, moldura, colecao, pastaImagens, reservados }` (todas com valores por omissão).
 
 ## Coleções (formulários automáticos)
 
@@ -192,7 +274,7 @@ A rota da API do formulário do site grava com `guardarMensagem({ origem, assunt
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
 
-O `exemplo/` instala o pacote a partir da pasta acima (`file:..`). Para testar num site de cliente sem publicar uma versão, também se pode instalar a partir da pasta local: `npm install ../caminho/painel-astro`.
+O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Com uma ligação simbólica, a build funciona, mas em `astro dev` as rotas geradas no build (páginas de blocos) não carregam no Worker local, porque ficam fora da pasta do site.
 
 **Versões:** cada site fixa uma tag (`#v0.1.0`). Para publicar uma versão nova:
 1. muda-se `version` no `package.json`;

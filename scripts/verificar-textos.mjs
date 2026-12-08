@@ -46,6 +46,9 @@ const PASTA_TEXTOS = path.join(RAIZ, 'src/content', textos.paginas);
 const PERMITIDOS = new Set(textos.permitidos);
 const outras = config.linguas.conteudo.filter((l) => l !== config.linguas.principal);
 const SUFIXO = new RegExp(`_(${outras.join('|') || '$^'})$`);
+// Com páginas feitas de blocos (config paginas), cada página não tem componente próprio: os textos
+// estão dentro de `blocos` e o esquema da coleção valida os tipos.
+const comBlocos = Boolean(config.paginas);
 const erros = [];
 const relativo = (f) => path.relative(RAIZ, f);
 
@@ -99,11 +102,29 @@ for (const nome of ficheirosTextos) {
     caminhos.set(dados._caminho, nome);
   }
   const componente = id.charAt(0).toUpperCase() + id.slice(1).replace(/-(.)/g, (_, l) => l.toUpperCase());
-  if (!componentes.includes(`${componente}.astro`)) {
+  if (!comBlocos && !componentes.includes(`${componente}.astro`)) {
     erros.push(`${relativo(ficheiro)}  falta o componente ${textos.componentes}/${componente}.astro`);
   }
   for (const [chave, valor] of Object.entries(dados)) {
     if (chave.startsWith('_')) continue;
+    if (comBlocos && chave === 'seo_imagem') continue;
+    if (comBlocos && chave === 'blocos') {
+      if (!Array.isArray(valor)) {
+        erros.push(`${relativo(ficheiro)}  "blocos" tem de ser uma lista`);
+        continue;
+      }
+      valor.forEach((b, i) => {
+        if (!b || typeof b !== 'object' || typeof b.tipo !== 'string' || typeof b.id !== 'string') {
+          erros.push(`${relativo(ficheiro)}  o bloco ${i + 1} precisa de "tipo" e "id"`);
+          return;
+        }
+        for (const k of Object.keys(b)) {
+          const base = k.replace(SUFIXO, '');
+          if (base !== k && !(base in b)) erros.push(`${relativo(ficheiro)}  bloco "${b.id}": "${k}" é uma tradução de "${base}", que não existe`);
+        }
+      });
+      continue;
+    }
     if (typeof valor !== 'string') {
       erros.push(`${relativo(ficheiro)}  "${chave}" tem de ser um texto (entre aspas)`);
       continue;

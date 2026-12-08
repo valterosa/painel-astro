@@ -1,8 +1,10 @@
 import type { Armazem, Alteracao } from './armazem';
 import { ErroArmazem } from './armazem';
-import { lerYaml, textoYaml, type Dados } from './conteudo';
+import { lerYaml, textoYamlBlocos, type Dados } from './conteudo';
 import { config, ficheirosPaginas } from './config';
-import { nomeLingua, t, type LinguaPainel } from '../i18n';
+import { blocos as definicoesBlocos } from 'virtual:painel/blocos';
+import { humanizar } from './colecoes';
+import { nomeLingua, rotulo, t, type LinguaPainel } from '../i18n';
 
 /*
  * Editor visual de textos (painel → Textos).
@@ -48,7 +50,7 @@ export const PAGINAS_EDITAVEIS: readonly PaginaEditavel[] = Object.entries(fiche
 
 const PASTAS = config.textos ? config.textos.pastas.map((p) => p.replace(/[^a-z0-9_-]/gi, '')).join('|') : '$^';
 const FICHEIRO_EDITAVEL = new RegExp(`^src/content/(${PASTAS})/[a-z0-9][a-z0-9-]*\\.yaml$`);
-const CAMPO = /^[a-z][a-zA-Z0-9_]*$/;
+const CAMPO = /^([a-z][a-zA-Z0-9_]*|blocos\.[a-z0-9][a-z0-9-]*\.[a-z][a-zA-Z0-9_]*)$/;
 const MAXIMO = 4000;
 
 export function ficheiroEditavel(caminho: string): boolean {
@@ -66,15 +68,47 @@ export interface AlteracaoTexto {
   valor: string;
 }
 
+/**
+ * Textos de um ficheiro, prontos para o editor: os campos de texto dos blocos visíveis ficam como
+ * "blocos.<id>.<campo>" (com as traduções), ao lado dos campos de topo. Fotografias e outros valores
+ * que não são texto ficam de fora.
+ */
+export function textosPlanos(dados: Dados, lingua: LinguaPainel = 'pt'): { valores: Dados; rotulos: Record<string, string> } {
+  const valores: Dados = {};
+  const rotulos: Record<string, string> = {};
+  for (const [chave, valor] of Object.entries(dados)) {
+    if (chave !== 'blocos' && typeof valor === 'string') valores[chave] = valor;
+  }
+  const lista = Array.isArray(dados.blocos) ? (dados.blocos as Dados[]) : [];
+  for (const b of lista) {
+    if (!b || b.oculto || typeof b.id !== 'string') continue;
+    const def = definicoesBlocos.find((d) => d.tipo === b.tipo);
+    if (!def) continue;
+    for (const [nome, c] of Object.entries(def.campos)) {
+      if (c.tipo !== 'texto' && c.tipo !== 'textoLongo') continue;
+      const base = `blocos.${b.id}.${nome}`;
+      if (typeof b[nome] !== 'string') continue;
+      valores[base] = b[nome];
+      rotulos[base] = `${rotulo(def.nome, lingua)} · ${c.rotulo ? rotulo(c.rotulo, lingua) : humanizar(nome)}`;
+      if (c.traduzivel) for (const l of OUTRAS) if (typeof b[`${nome}_${l}`] === 'string') valores[`${base}_${l}`] = b[`${nome}_${l}`];
+    }
+  }
+  return { valores, rotulos };
+}
+
 /** Lê os ficheiros pedidos (os que não existem ou não são editáveis ficam de fora). */
-export async function lerTextos(armazem: Armazem, ficheiros: readonly string[]): Promise<Record<string, Dados>> {
+export async function lerTextos(armazem: Armazem, ficheiros: readonly string[], lingua: LinguaPainel = 'pt'): Promise<{ ficheiros: Record<string, Dados>; rotulos: Record<string, string> }> {
   const saida: Record<string, Dados> = {};
+  const rotulos: Record<string, string> = {};
   for (const f of new Set(ficheiros)) {
     if (!ficheiroEditavel(f)) continue;
     const texto = await armazem.ler(f);
-    if (texto !== null) saida[f] = lerYaml(texto);
+    if (texto === null) continue;
+    const planos = textosPlanos(lerYaml(texto), lingua);
+    saida[f] = planos.valores;
+    Object.assign(rotulos, planos.rotulos);
   }
-  return saida;
+  return { ficheiros: saida, rotulos };
 }
 
 /** Normaliza um texto vindo do browser: parágrafos separados por uma linha em branco, sem espaços a mais. */
@@ -109,11 +143,11 @@ export async function alteracoesTextos(armazem: Armazem, pedidos: readonly Alter
   for (const [caminho, valores] of porFicheiro) {
     const original = await armazem.ler(caminho);
     if (original === null) throw new ErroArmazem(t(lingua, 'textos.erroNaoExiste', { ficheiro: caminho }));
-    const atuais = lerYaml(original);
+    const atuais = textosPlanos(lerYaml(original)).valores;
     for (const campo of Object.keys(valores)) {
       if (typeof atuais[campoBase(campo)] !== 'string') throw new ErroArmazem(t(lingua, 'textos.erroNaoPode'));
     }
-    const texto = textoYaml(original, valores);
+    const texto = textoYamlBlocos(original, valores);
     if (texto !== original) saida.push({ caminho, texto });
   }
   return saida;

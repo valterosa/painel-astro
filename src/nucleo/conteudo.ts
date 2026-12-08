@@ -84,6 +84,33 @@ export function textoYaml(original: string | null, valores: Dados): string {
   return doc.toString(OPCOES_YAML);
 }
 
+/**
+ * Como textoYaml, mas as chaves podem apontar para um campo de um bloco: "blocos.<id>.<campo>".
+ * O bloco é procurado pelo id; os outros blocos e campos ficam como estão.
+ */
+export function textoYamlBlocos(original: string, valores: Dados): string {
+  const doc = parseDocument(original);
+  const simples: Dados = {};
+  for (const [chave, valor] of Object.entries(valores)) {
+    const m = /^blocos\.([^.]+)\.([^.]+)$/.exec(chave);
+    if (!m) {
+      simples[chave] = valor;
+      continue;
+    }
+    const lista = (doc.toJS() as Dados)?.blocos;
+    const i = Array.isArray(lista) ? lista.findIndex((b) => b && (b as Dados).id === m[1]) : -1;
+    if (i < 0) throw new Error(`bloco "${m[1]}" não existe`);
+    const atual = doc.getIn(['blocos', i, m[2]]);
+    if (vazio(valor)) {
+      if (atual !== undefined) doc.deleteIn(['blocos', i, m[2]]);
+    } else if (JSON.stringify(atual) !== JSON.stringify(valor)) {
+      doc.setIn(['blocos', i, m[2]], valor);
+    }
+  }
+  aplicar(doc, simples);
+  return doc.toString(OPCOES_YAML);
+}
+
 /** Texto de um ficheiro .json com os novos valores, mantendo a ordem das chaves e o final do ficheiro. */
 export function textoJson(original: string, valores: Dados): string {
   const dados = JSON.parse(original) as Dados;

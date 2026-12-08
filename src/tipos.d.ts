@@ -15,6 +15,13 @@ declare module 'virtual:painel/config' {
   export const esquemas: Record<string, { type: 'object'; properties: Record<string, unknown>; required?: string[] }>;
 }
 
+declare module 'virtual:painel/blocos' {
+  /** Blocos do site (config paginas.blocos). */
+  export const blocos: readonly import('painel-astro/blocos').DefinicaoBloco[];
+  /** Moldura das páginas do site (config paginas.moldura): recebe id, dados, lang e previsualizacao. */
+  export const Moldura: unknown;
+}
+
 declare module 'cloudflare:workers' {
   export const env: Record<string, unknown>;
 }

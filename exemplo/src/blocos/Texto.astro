@@ -1,0 +1,12 @@
+---
+import type { PropsBloco } from 'painel-astro/blocos';
+import Imagem from 'painel-astro/Imagem.astro';
+
+type Props = PropsBloco;
+const { v, p, m, img } = Astro.props;
+---
+<section>
+  <h1 {...m('titulo')}>{v('titulo')}</h1>
+  {p('texto').map((t) => <p {...m('texto', 'paragrafos')}>{t}</p>)}
+  <Imagem src={img('foto')} alt="" widths={[600, 1200]} sizes="40rem" style="width:100%;height:auto" />
+</section>

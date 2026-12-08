@@ -1,0 +1,20 @@
+---
+import { getCollection } from 'astro:content';
+import type { PropsBloco } from 'painel-astro/blocos';
+import { Image } from 'astro:assets';
+
+type Props = PropsBloco;
+const { v, m, numero, lang } = Astro.props;
+const equipa = (await getCollection('equipa')).sort((a, b) => a.data.ordem - b.data.ordem);
+---
+<section>
+  <h2>{numero && <small>{numero} </small>}<span {...m('titulo')}>{v('titulo')}</span></h2>
+  <ul style="list-style:none;padding:0;display:grid;gap:1rem">
+    {equipa.map((e) => (
+      <li style="display:flex;gap:1rem;align-items:center">
+        <Image src={e.data.foto} alt="" width={64} height={64} style="border-radius:50%" />
+        <span><strong>{e.data.nome}</strong><br />{(lang === 'en' && e.data.cargo_en) || e.data.cargo}</span>
+      </li>
+    ))}
+  </ul>
+</section>

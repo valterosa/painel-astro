@@ -1,0 +1,26 @@
+---
+/* À volta dos blocos: <head>, SEO e a troca de língua. Usada no site e na pré-visualização do painel. */
+interface Props {
+  id: string;
+  dados: Record<string, unknown>;
+  lang: string;
+  previsualizacao: boolean;
+}
+const { dados, lang, previsualizacao } = Astro.props;
+const texto = (c: string) => String((lang !== 'pt' && dados[`${c}_${lang}`]) || dados[c] || '');
+const caminho = String(dados._caminho ?? '/');
+const outra = lang === 'pt' ? (caminho === '/' ? '/en' : `/en${caminho}`) : caminho;
+---
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{texto('seo_titulo')}</title>
+    {texto('seo_descricao') && <meta name="description" content={texto('seo_descricao')} />}
+    {previsualizacao && <meta name="robots" content="noindex" />}
+  </head>
+  <body style="font-family: system-ui; max-width: 40rem; margin: 4rem auto; padding: 0 1rem">
+    <slot />
+    <p><a href={outra}>{lang === 'pt' ? 'EN' : 'PT'}</a> · <a href="/painel">Painel</a></p>
+  </body>
+</html>

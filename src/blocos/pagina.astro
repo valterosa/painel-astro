@@ -1,0 +1,37 @@
+---
+/*
+ * Páginas do site feitas de blocos: uma por ficheiro da coleção das páginas e por língua do site.
+ * Rota injetada pela integração quando a config tem `paginas` ("/[...caminho]", gerada no build).
+ * A moldura (cabeçalho, rodapé, SEO) é a do site: paginas.moldura na config.
+ */
+import { getCollection } from 'astro:content';
+import { config } from 'virtual:painel/config';
+import { Moldura } from 'virtual:painel/blocos';
+import RenderBlocos from './RenderBlocos.astro';
+import type { Bloco } from './index';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  if (!config.paginas) return [];
+  const colecao = config.paginas.colecao;
+  const paginas = (await getCollection(colecao as never)) as { id: string; data: Record<string, unknown> }[];
+  const principal = config.linguas.principal;
+  return config.linguas.conteudo.flatMap((lang: string) =>
+    paginas.map((p) => {
+      const base = String(p.data._caminho);
+      const caminho = lang === principal ? base : base === '/' ? `/${lang}` : `/${lang}${base}`;
+      return { params: { caminho: caminho === '/' ? undefined : caminho.slice(1) }, props: { id: p.id, dados: p.data, lang } };
+    }),
+  );
+}
+
+const { id, dados, lang } = Astro.props as { id: string; dados: Record<string, unknown>; lang: string };
+const colecao = config.paginas ? config.paginas.colecao : '';
+const ficheiro = `src/content/${colecao}/${id}.yaml`;
+const pagina = { id, caminho: String(dados._caminho) };
+const M = Moldura as any;
+---
+<M id={id} dados={dados} lang={lang} previsualizacao={false}>
+  <RenderBlocos blocos={dados.blocos as Bloco[]} lang={lang} pagina={pagina} ficheiro={ficheiro} />
+</M>

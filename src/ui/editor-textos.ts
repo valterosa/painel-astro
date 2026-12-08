@@ -266,9 +266,11 @@ function iniciar(raiz: HTMLElement) {
         const q = new URLSearchParams();
         for (const f of faltam) q.append('f', f);
         const r = await fetch(`/painel/api/textos?${q}`, { headers: { Accept: 'application/json' } });
-        const dados = (await r.json()) as { ficheiros?: Record<string, Dados>; erro?: string };
+        const dados = (await r.json()) as { ficheiros?: Record<string, Dados>; rotulos?: Record<string, string>; erro?: string };
         if (!r.ok) throw new Error(dados.erro ?? 'Erro');
         for (const [f, d] of Object.entries(dados.ficheiros ?? {})) rascunho.set(f, d);
+        // Nomes dos campos dos blocos em "Outros textos" (ex.: "Venda · Descrição da fotografia").
+        Object.assign(cfg.rotulos, dados.rotulos ?? {});
       } catch (e) {
         mostrarAviso(t('textos.naoLeu', { erro: (e as Error).message }));
       }

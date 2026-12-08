@@ -1,0 +1,44 @@
+---
+/*
+ * Pré-visualização de uma página feita de blocos, desenhada no momento (não no build):
+ *  GET  ?lingua=en          → a página guardada no rascunho
+ *  POST ?lingua=en { pagina } → a página tal como está no editor, ainda por guardar
+ * As fotografias aparecem pela rota /painel/ficheiro (ou blob: das que acabaram de ser escolhidas).
+ */
+import { Moldura } from 'virtual:painel/blocos';
+import RenderBlocos from '../../blocos/RenderBlocos.astro';
+import type { Bloco } from '../../blocos';
+import { obterArmazem } from '../../nucleo/armazem';
+import { config, interfacePainel } from '../../nucleo/config';
+import { ficheiroPagina, lerPagina } from '../../nucleo/paginas';
+
+export const prerender = false;
+
+const { t } = interfacePainel(Astro.locals);
+const id = String(Astro.params.id ?? '');
+const pedida = Astro.url.searchParams.get('lingua') ?? '';
+const lang = config.linguas.conteudo.includes(pedida) ? pedida : config.linguas.principal;
+const guardada = await lerPagina(obterArmazem(Astro.url), id);
+if (!guardada) return new Response(t('pag.naoEncontrada'), { status: 404 });
+
+let dados: Record<string, unknown> = guardada.dados;
+if (Astro.request.method === 'POST') {
+  const texto = await Astro.request.text();
+  if (texto.length > 2_000_000) return new Response(null, { status: 413 });
+  try {
+    const corpo = JSON.parse(texto) as { pagina?: unknown };
+    if (corpo.pagina && typeof corpo.pagina === 'object' && !Array.isArray(corpo.pagina)) dados = corpo.pagina as Record<string, unknown>;
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+}
+const blocos = (Array.isArray(dados.blocos) ? dados.blocos : []).filter((b): b is Bloco => !!b && typeof b === 'object' && typeof (b as Bloco).id === 'string');
+// A imagem de partilha não interessa na pré-visualização (e pode ser só um caminho do rascunho).
+const moldura = { ...dados, seo_imagem: undefined, _caminho: String(dados._caminho ?? guardada.dados._caminho ?? '/') };
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex');
+const M = Moldura as any;
+---
+<M id={id} dados={moldura} lang={lang} previsualizacao={true}>
+  <RenderBlocos blocos={blocos} lang={lang} pagina={{ id, caminho: moldura._caminho }} ficheiro={ficheiroPagina(id)} previsualizacao />
+</M>

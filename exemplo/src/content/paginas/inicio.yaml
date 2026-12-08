@@ -1,9 +1,17 @@
-_nome: Início
-_caminho: /
-_ordem: 1
-titulo: Bem-vindo ao site de exemplo
-titulo_en: Welcome to the example site
-texto: "Este texto edita-se no painel → Textos.\n\nUma linha em branco cria um parágrafo novo."
-texto_en: "This text is edited in the dashboard → Texts.\n\nA blank line starts a new paragraph."
-seo_titulo: Site de exemplo
-seo_titulo_en: Example site
+_nome: "Início"
+_caminho: "/"
+_ordem: "1"
+_fixa: true
+seo_titulo: "Site de exemplo"
+seo_titulo_en: "Example site"
+blocos:
+  - tipo: "texto"
+    id: "boas-vindas"
+    titulo: "Bem-vindo ao site de exemplo"
+    titulo_en: "Welcome to the example site"
+    texto: "Este texto edita-se no painel → Textos ou → Páginas.\n\nUma linha em branco cria um parágrafo novo."
+    texto_en: "This text is edited in the dashboard → Texts or → Pages.\n\nA blank line starts a new paragraph."
+  - tipo: "equipa"
+    id: "equipa"
+    titulo: "A nossa equipa"
+    titulo_en: "Our team"

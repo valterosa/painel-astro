@@ -23,6 +23,8 @@ import { verificarTextos } from './scripts/verificar-textos.mjs';
 
 const VIRTUAL = 'virtual:painel/config';
 const RESOLVIDO = '\0' + VIRTUAL;
+const VIRTUAL_BLOCOS = 'virtual:painel/blocos';
+const RESOLVIDO_BLOCOS = '\0' + VIRTUAL_BLOCOS;
 const ficheiro = (relativo) => fileURLToPath(new URL(relativo, import.meta.url));
 
 /** @param {import('./config').ConfigCompleta | import('./config').ConfigPainel} entrada */
@@ -80,6 +82,14 @@ export default function painel(entrada) {
             rota(`${c.caminho}/[...id]`, './src/rotas/colecoes/entrada.astro');
           }
         }
+        if (config.paginas) {
+          // Páginas do site feitas de blocos (geradas no build) e a secção Páginas do painel.
+          injectRoute({ pattern: '/[...caminho]', entrypoint: ficheiro('./src/blocos/pagina.astro'), prerender: true });
+          rota('/painel/paginas', './src/rotas/paginas/lista.astro');
+          rota('/painel/paginas/[id]', './src/rotas/paginas/editor.astro');
+          rota('/painel/api/paginas', './src/rotas/api/paginas.ts');
+          rota('/painel/previsualizar/[id]', './src/rotas/paginas/previsualizar.astro');
+        }
         addMiddleware({ entrypoint: ficheiro('./src/middleware.ts'), order: 'pre' });
       },
 
@@ -124,7 +134,7 @@ function lerEsquemas(config, raiz) {
   const esquemas = {};
   if (!existsSync(pasta)) return esquemas;
   const { automaticas, excluir, definidas } = config.colecoes;
-  const fora = new Set([...excluir, ...(config.textos ? [config.textos.paginas] : [])]);
+  const fora = new Set([...excluir, ...(config.textos ? [config.textos.paginas] : []), ...(config.paginas ? [config.paginas.colecao] : [])]);
   for (const ficheiro of readdirSync(pasta)) {
     if (!ficheiro.endsWith('.schema.json')) continue;
     const nome = ficheiro.slice(0, -'.schema.json'.length);
@@ -156,7 +166,7 @@ function lerEsquemas(config, raiz) {
     }
   }
   for (const item of config.menu.flatMap((i) => (i && typeof i === 'object' && 'grupo' in i ? i.itens : [i]))) {
-    if (typeof item === 'string' && item !== 'textos' && item !== 'mensagens' && !esquemas[item]) {
+    if (typeof item === 'string' && !['textos', 'mensagens', 'paginas'].includes(item) && !esquemas[item]) {
       throw new Error(`[painel-astro] painel.config: o menu tem "${item}", que não é uma coleção do site`);
     }
   }
@@ -168,8 +178,15 @@ function moduloVirtual(config, raiz) {
     name: 'painel-astro:config',
     resolveId(id) {
       if (id === VIRTUAL) return RESOLVIDO;
+      if (id === VIRTUAL_BLOCOS) return RESOLVIDO_BLOCOS;
     },
     load(id) {
+      if (id === RESOLVIDO_BLOCOS) {
+        // Os blocos e a moldura são do site; sem `paginas` na config o módulo fica vazio.
+        if (!config.paginas) return 'export const blocos = [];\nexport const Moldura = null;\n';
+        const abs = (c) => JSON.stringify(join(raiz(), c));
+        return `import blocos from ${abs(config.paginas.blocos)};\nimport Moldura from ${abs(config.paginas.moldura)};\nexport { blocos, Moldura };\n`;
+      }
       if (id !== RESOLVIDO) return;
       // As páginas que o editor de textos conhece vêm do site publicado (lidas no build).
       const paginas = config.textos

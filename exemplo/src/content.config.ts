@@ -1,6 +1,8 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { esquemaPaginas } from 'painel-astro/blocos';
+import blocos from './blocos';
 
 /** Pessoas da equipa: aparece no painel sem configuração (formulário automático). */
 const equipa = defineCollection({
@@ -16,9 +18,10 @@ const equipa = defineCollection({
     }),
 });
 
+/** Páginas feitas de blocos (painel → Páginas); as rotas são geradas pelo painel-astro. */
 const paginas = defineCollection({
   loader: glob({ pattern: '*.yaml', base: './src/content/paginas' }),
-  schema: z.record(z.string(), z.union([z.string(), z.number()])),
+  schema: ({ image }) => esquemaPaginas({ blocos, image, linguas: ['pt', 'en'] }),
 });
 
 export const collections = { paginas, equipa };
