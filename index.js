@@ -53,7 +53,7 @@ export default function painel(entrada) {
             },
           },
           vite: {
-            plugins: [moduloVirtual(config, () => raiz)],
+            plugins: [moduloVirtual(config, () => raiz), permitirPacote()],
             ssr: { noExternal: ['painel-astro'] },
           },
         });
@@ -173,6 +173,22 @@ function lerEsquemas(config, raiz) {
     }
   }
   return esquemas;
+}
+
+/**
+ * Em `astro dev`, o Worker pede ao Vite as páginas pré-geradas (blocos/pagina.astro) pelo caminho do ficheiro,
+ * e o Vite recusa o que está fora da raiz do site ("Does the file exist?"). É o caso do pacote ligado por
+ * symlink (npm link, file:..). Acrescenta-se à lista já resolvida: definir `server.fs.allow` na config
+ * substituía a raiz do site, que o Vite só põe quando a lista não existe.
+ */
+function permitirPacote() {
+  return {
+    name: 'painel-astro:permitir-pacote',
+    apply: 'serve',
+    configResolved(vite) {
+      vite.server.fs.allow.push(ficheiro('./src').replaceAll('\\', '/'));
+    },
+  };
 }
 
 function moduloVirtual(config, raiz) {

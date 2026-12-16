@@ -274,7 +274,7 @@ A rota da API do formulário do site grava com `guardarMensagem({ origem, assunt
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
 
-O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Com uma ligação simbólica, a build funciona, mas em `astro dev` as rotas geradas no build (páginas de blocos) não carregam no Worker local, porque ficam fora da pasta do site.
+O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
 
 **Versões:** cada site fixa uma tag (`#v0.1.0`). Para publicar uma versão nova:
 1. muda-se `version` no `package.json`;
