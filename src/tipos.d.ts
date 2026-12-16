@@ -18,6 +18,9 @@ declare module 'virtual:painel/config' {
 declare module 'virtual:painel/blocos' {
   /** Blocos do site (config paginas.blocos). */
   export const blocos: readonly import('painel-astro/blocos').DefinicaoBloco[];
+}
+
+declare module 'virtual:painel/moldura' {
   /** Moldura das páginas do site (config paginas.moldura): recebe id, dados, lang e previsualizacao. */
   export const Moldura: unknown;
 }

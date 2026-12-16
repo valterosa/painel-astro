@@ -25,6 +25,8 @@ const VIRTUAL = 'virtual:painel/config';
 const RESOLVIDO = '\0' + VIRTUAL;
 const VIRTUAL_BLOCOS = 'virtual:painel/blocos';
 const RESOLVIDO_BLOCOS = '\0' + VIRTUAL_BLOCOS;
+const VIRTUAL_MOLDURA = 'virtual:painel/moldura';
+const RESOLVIDO_MOLDURA = '\0' + VIRTUAL_MOLDURA;
 const ficheiro = (relativo) => fileURLToPath(new URL(relativo, import.meta.url));
 
 /** @param {import('./config').ConfigCompleta | import('./config').ConfigPainel} entrada */
@@ -179,13 +181,18 @@ function moduloVirtual(config, raiz) {
     resolveId(id) {
       if (id === VIRTUAL) return RESOLVIDO;
       if (id === VIRTUAL_BLOCOS) return RESOLVIDO_BLOCOS;
+      if (id === VIRTUAL_MOLDURA) return RESOLVIDO_MOLDURA;
     },
     load(id) {
+      // Os blocos e a moldura são do site; sem `paginas` na config os módulos ficam vazios.
+      // A moldura tem um módulo só dela porque traz o CSS do site: só a importam as páginas do site e a
+      // pré-visualização. Junto com os blocos, esse CSS entrava em todas as secções do painel que os usam.
+      const abs = (c) => JSON.stringify(join(raiz(), c));
       if (id === RESOLVIDO_BLOCOS) {
-        // Os blocos e a moldura são do site; sem `paginas` na config o módulo fica vazio.
-        if (!config.paginas) return 'export const blocos = [];\nexport const Moldura = null;\n';
-        const abs = (c) => JSON.stringify(join(raiz(), c));
-        return `import blocos from ${abs(config.paginas.blocos)};\nimport Moldura from ${abs(config.paginas.moldura)};\nexport { blocos, Moldura };\n`;
+        return config.paginas ? `export { default as blocos } from ${abs(config.paginas.blocos)};\n` : 'export const blocos = [];\n';
+      }
+      if (id === RESOLVIDO_MOLDURA) {
+        return config.paginas ? `export { default as Moldura } from ${abs(config.paginas.moldura)};\n` : 'export const Moldura = null;\n';
       }
       if (id !== RESOLVIDO) return;
       // As páginas que o editor de textos conhece vêm do site publicado (lidas no build).
