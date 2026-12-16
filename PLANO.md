@@ -1,23 +1,50 @@
-# Painel reutilizável para sites Astro — Plano
+# Painel reutilizável para sites Astro: plano
 
-Nome de trabalho: **painel-astro** (pacote npm privado no GitHub: `valterosa/painel-astro`).
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.4.1**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
+Última revisão: 16 de dezembro de 2026.
+
+Este ficheiro diz para onde vamos e porquê. Como se instala e configura está no [README.md](README.md). Pedidos, bugs e registo de versões estão no Notion.
+
+## 0. Ponto de situação
+
+| Fase | Estado |
+|---|---|
+| 1. Núcleo do pacote | Feita (v0.1.0). Reis a usá-lo em produção. |
+| 2. Formulários automáticos | Feita (v0.2.0 e v0.2.1). Menu lateral na v0.3.0. |
+| 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
+| 4A. Segurança e RGPD | Por começar. **Antes de abrir a Reis ao público.** |
+| 4B. Publicação por item e papéis | Por começar |
+| 4C. Módulo de listagens | Por começar |
+| 4D. Módulo de blog | Por começar |
+| 4E. Extras | Por começar |
+
+As fases 4A a 4E e a ordem delas são uma **proposta** (ver §8, decisões em aberto).
 
 ## 1. Objetivo
 
 Um painel `/painel` que se instala em qualquer site Astro feito por mim e que deixa o cliente:
 
 - editar todos os textos e conteúdos (coleções) sem tocar em código;
-- editar textos diretamente no site (editor visual, já existe na Reis);
-- **criar e reorganizar páginas a partir de blocos** que eu defino ao construir o site;
+- editar textos diretamente no site (editor visual);
+- **criar e reorganizar páginas simples a partir de blocos** que eu defino ao construir o site;
+- gerir um **blog** e **listagens** (casas, por exemplo);
 - gerir mensagens, imagens, SEO e menu;
 - guardar rascunhos e **Publicar** quando quiser.
 
 O cliente nunca vê código. Eu continuo responsável pela estrutura, design e criação de blocos novos.
 
-Interface do painel em **PT e EN** (escolhida por utilizador/site). O conteúdo do site pode ter as línguas que o site quiser (a Reis tem PT/EN/ES/FR).
+Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do site pode ter as línguas que o site quiser (a Reis tem PT/EN/ES/FR).
 
-## 2. Decisões já tomadas
+### Para quem não serve
+
+| Caso | Solução |
+|---|---|
+| Loja online | Shopify |
+| Cliente que quer desenhar livremente | Webflow |
+| Imobiliária que já gere as casas num CRM | Importar do CRM, para não inserir a mesma casa duas vezes |
+
+## 2. Decisões tomadas
 
 | Tema | Decisão |
 |---|---|
@@ -25,222 +52,240 @@ Interface do painel em **PT e EN** (escolhida por utilizador/site). O conteúdo 
 | Língua do painel | PT e EN |
 | Reis | As 5 páginas atuais (Início, Imóveis, A Reis, Vender, Contacto) passam a ser feitas de blocos |
 | Armazenamento | Ficheiros no repo do site (YAML/JSON/MD em `src/content`), rascunho num ramo git, Publicar = merge + rebuild |
+| Dados pessoais | Mensagens dos formulários em D1, nunca no GitHub |
 | Login | Cloudflare Access (JWT verificado no middleware); outros fornecedores ficam para mais tarde |
 | Alojamento | Cloudflare Workers (adaptador `@astrojs/cloudflare`), modo local em `astro dev` |
+| Versões | Cada site fixa uma tag; atualizar é um passo consciente |
+| Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe na Reis (ponto de partida, ~4350 linhas)
+## 3. O que já existe (v0.4.1)
 
-Tudo em `reis-site/src/painel`, `src/pages/painel`, `integracoes/painel-local.mjs`, `src/lib`, `src/middleware.ts`. Ver `reis-site/PAINEL.md`.
+- **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
+- **Armazém:** GitHub em produção (ramo `painel-rascunho`), ficheiros locais em `astro dev`.
+- **Textos:** editor visual por cima da página publicada (`data-ed`), com verificação no build.
+- **Coleções:** cada coleção do `content.config.ts` dá uma secção com lista e formulário.
+- **Páginas:** blocos, biblioteca, reordenar, ocultar, duplicar, páginas novas, SEO por página, pré-visualização do rascunho em 3 ecrãs e em todas as línguas.
+- **Mensagens:** caixa de entrada em D1, opcional.
 
-**Genérico (passa para o pacote quase tal como está):**
-- `armazem/` — GitHub (Git Data API, ramo `painel-rascunho`, leitura por SHA), modo local, tipos
-- `acesso.ts` + middleware — verificação do JWT do Cloudflare Access
-- `Painel.astro`, `painel.css`, `painel-cliente.ts` — moldura, navegação, menu de conta, logout
-- `pagina.ts` (avisos), `formulario.ts`, `datas.ts`, `imagens.ts`
-- Rotas `publicar`, `descartar`, `ficheiro`, `api/fotos`, `api/textos`
-- Editor visual: `textos.astro`, `editor-textos.ts`, `textos.ts`, `src/lib/textos.ts` (`marca()`, `textosPagina()`)
-- `scripts/verificar-textos.mjs` (verificação de textos escritos à mão no build)
-- `integracoes/painel-local.mjs` (ponte Vite para modo local)
+**Específico da Reis:** a secção Imóveis (formulário e galeria próprios) vive no `reis-site`. É a base do módulo de listagens (fase 4C).
 
-**Específico da Reis (fica no site, como extensão):**
-- Formulários de Imóveis e Consultores (`FormImovel.astro`, `FormConsultor.astro`, `conteudo.ts`, `consultores.ts`)
-- Mensagens em D1 (`lib/mensagens.ts`) — vira um módulo opcional do pacote, com tabela configurável
-- Definições (`definicoes.astro`) — vira formulário automático
-- Rótulos em português no código, lista de páginas, cores e logótipo
+### Limites conhecidos
+
+- Publicar e Descartar mexem em **tudo** o que está no rascunho, não num só item.
+- Quem entra no painel pode fazer tudo; não há papéis.
+- O corpo de um `.md` edita-se numa caixa de texto simples, sem formatação.
+- Nas coleções, objetos e listas de objetos não se editam no formulário (ficam como estão no ficheiro).
+- Os blocos não têm variantes nem campos de vídeo ou de ficheiro.
+- Não há testes automáticos.
 
 ## 4. Arquitetura
 
-### 4.1 Pacote = integração Astro
+### 4.1 O pacote é uma integração Astro
 
 ```js
 // astro.config.mjs do site
 import painel from 'painel-astro';
+import configPainel from './painel.config.ts';
+
 export default defineConfig({
-  integrations: [painel({ config: './painel.config.ts' })],
+  output: 'static',
+  adapter: cloudflare(),
+  integrations: [painel(configPainel)],
 });
 ```
 
-A integração:
-- injeta as rotas `/painel/**` com `injectRoute` (páginas e API);
-- injeta o middleware de acesso (`addMiddleware`);
-- em `astro dev` liga a ponte local (o atual `painel-local.mjs`);
-- acrescenta a verificação de textos ao build (`astro:build:start`);
-- expõe componentes e utilitários para o site: `painel-astro/blocos`, `painel-astro/textos` (`marca`, `textosPagina`).
+As páginas públicas são geradas no build. Só `/painel/**` e as rotas de formulários do site correm no Worker.
 
-### 4.2 Configuração por site — `painel.config.ts`
+A integração injeta as rotas e o middleware, liga a ponte local em `astro dev`, verifica os textos antes do build e declara as variáveis `PAINEL_*`.
+
+### 4.2 Configuração por site: `painel.config.ts`
+
+Só dados, sem funções e sem segredos:
 
 ```ts
 import { definirPainel } from 'painel-astro/config';
-import blocos from './src/blocos';
 
 export default definirPainel({
-  site: { nome: 'Reis Living Solutions', logotipo: '/logo.svg', cor: '#0b3d2e' },
+  site: { nome: 'Reis Living Solutions', logotipo: '/logo.svg' },
   linguas: { conteudo: ['pt', 'en', 'es', 'fr'], principal: 'pt', painel: ['pt', 'en'] },
-  armazem: { github: { repo: 'valterosa/reis-site', ramo: 'main', rascunho: 'painel-rascunho' } },
-  acesso: { cloudflare: { equipa: '…', aud: '…' } },  // valores vêm de env, nunca do repo
+  textos: { pastas: ['paginas'] },
+  paginas: {},                          // blocos em src/blocos, moldura em src/blocos/Moldura.astro
+  mensagens: { binding: 'MENSAGENS' },
   colecoes: {
-    imoveis:     { rotulo: { pt: 'Imóveis', en: 'Properties' }, icone: 'casa', formulario: './src/painel/FormImovel.astro' },
-    consultores: { rotulo: { pt: 'Consultores', en: 'Consultants' } },     // formulário automático
-    definicoes:  { rotulo: { pt: 'Definições', en: 'Settings' }, unico: true },
+    consultores: { rotulo: { pt: 'Consultores', en: 'Consultants' } },
   },
-  paginas: { colecao: 'paginas', blocos },
-  modulos: { mensagens: { d1: 'DB', tabela: 'mensagens' } },
 });
 ```
 
-Segredos (token GitHub, AUD do Access) só em variáveis de ambiente do Worker.
+O token do GitHub, o AUD do Access e a lista de emails são segredos do Worker. Lista completa no README.
 
-### 4.3 Formulários automáticos a partir das coleções
+### 4.3 Formulários automáticos
 
-O Astro já escreve `.astro/collections/<nome>.schema.json` (JSON Schema de cada coleção). O pacote lê esses ficheiros e gera o formulário:
+O pacote lê `.astro/collections/<nome>.schema.json` e gera o formulário. O que o esquema não diz (rótulos, ajuda, pasta das imagens, validações) vem das **pistas** na config. Casos especiais usam uma secção própria do site em `src/pages/painel/…`.
 
-- `string` → campo de texto; `string` longo/`.describe('markdown')` → área de texto
-- `number`, `boolean`, `enum` → número, interruptor, lista
-- `array` de objetos → lista repetível com arrastar para ordenar
-- `image()` → seletor da biblioteca de imagens
-- `reference()` → lista das entradas da outra coleção
-- campos com sufixo `_en/_es/_fr` (ou objeto `{pt, en…}`) → separadores por língua
+### 4.4 Blocos e páginas
 
-Pistas extra (rótulo, ajuda, ocultar, ordem) vêm de `.describe()` no Zod ou da config. Casos especiais usam um formulário próprio (`formulario:` na config), como os Imóveis da Reis.
+**Bloco** = componente Astro + descrição dos campos (`definirBloco`, `campo.*`), em `src/blocos/index.ts` do site.
 
-### 4.4 Editor visual de textos (generalizar o atual)
+**Página** = um ficheiro em `src/content/paginas/<id>.yaml`, com `_nome`, `_caminho`, SEO e a lista `blocos`.
 
-- Marcas `data-ed="<ficheiro>#<campo>"` ficam iguais; `marca()` sai para o pacote.
-- O menu de páginas vem da coleção `paginas` (já é automático na Reis).
-- Rótulos da UI passam por i18n (PT/EN).
-- Com páginas em blocos, cada bloco marca os seus campos sozinho — o site não precisa de lembrar-se.
+O pacote gera as páginas de todas as línguas no build. A pré-visualização é desenhada no Worker em `/painel/previsualizar/<id>`, a partir do rascunho ou do que está no editor por guardar. Não precisa de rebuild.
 
-### 4.5 Construtor de páginas por blocos (a parte nova)
+### 4.5 Guardar e publicar
 
-**Bloco** = componente Astro + descrição dos campos. Eu crio-os ao construir o site:
+- **Guardar** = um commit no ramo `painel-rascunho`.
+- **Publicar** = merge no `main`; a Cloudflare reconstrói o site.
+- **Descartar** = o rascunho volta a ser igual ao publicado.
 
-```ts
-// src/blocos/index.ts
-import { definirBloco, campo } from 'painel-astro/blocos';
-import Topo from './Topo.astro';
+Na fase 4B, Publicar passa a aceitar um só item: cria um commit no `main` apenas com os ficheiros desse item (o texto e as imagens dele) e depois atualiza o rascunho. Se o mesmo ficheiro mudou entretanto no `main`, avisa e não publica.
 
-export default [
-  definirBloco({
-    tipo: 'topo',
-    nome: { pt: 'Topo com vídeo', en: 'Video hero' },
-    componente: Topo,
-    campos: {
-      titulo: campo.texto({ traduzivel: true, obrigatorio: true }),
-      subtitulo: campo.texto({ traduzivel: true }),
-      imagem: campo.imagem(),
-      video: campo.ficheiro({ aceita: 'video/*' }),
-      botao: campo.ligacao({ traduzivel: true }),
-    },
-    variantes: { pt: { claro: 'Claro', escuro: 'Escuro' }, en: { claro: 'Light', escuro: 'Dark' } },
-    exemplo: { titulo: 'Encontre a sua casa' },   // conteúdo ao inserir
-  }),
-  // …
-];
-```
+### 4.6 Quando os ficheiros deixam de chegar
 
-**Página** = ficheiro em `src/content/paginas/<id>.yaml`:
+| Situação | Onde guardar |
+|---|---|
+| Até umas centenas de itens, poucas alterações por dia | Ficheiros no GitHub (hoje) |
+| Muitas fotografias | R2, com os caminhos guardados no ficheiro do item |
+| Muitos itens, alterações constantes ou vários editores | Listagem em D1 e fotografias em R2, com o mesmo painel |
 
-```yaml
-_nome: Início
-_caminho: /
-_ordem: 1
-seo: { titulo: …, titulo_en: …, descricao: …, imagem: … }
-blocos:
-  - tipo: topo
-    id: a1b2
-    variante: escuro
-    titulo: Encontre a sua casa
-    titulo_en: Find your home
-  - tipo: destaque
-    id: c3d4
-    …
-```
+O contrato `Armazem` já separa o painel do sítio onde grava, por isso o D1 entra como mais uma implementação. Não se faz antes de um cliente precisar. Os números são uma regra prática, não um limite técnico.
 
-**Render:** uma rota do site (ou injetada) percorre `blocos` e desenha `<Bloco {...dados} lang m />`. As 20 páginas da Reis (5 × 4 línguas) passam a ser uma rota dinâmica `[...caminho].astro` por língua, gerada da coleção — páginas novas aparecem sem código.
+## 5. Fases
 
-**No painel (secção "Páginas"):**
-- lista de páginas → criar, duplicar, apagar, mudar caminho/nome
-- dentro de uma página: pré-visualização ao vivo (iframe, 3 tamanhos de ecrã) + painel lateral com a lista de blocos
-- **biblioteca de blocos** com miniatura → inserir; arrastar para reordenar; ocultar; apagar; duplicar
-- clicar num bloco no ecrã → abre os campos desse bloco; textos editam-se no próprio ecrã (reutiliza o editor visual)
-- **Guardar** = commit no ramo de rascunho; **Publicar** = merge + rebuild
+### Fases 1 e 2: feitas
 
-**Pré-visualização de rascunhos (decisão técnica central):**
-O site é estático; o rascunho não está construído. Solução: uma rota SSR `/painel/previsualizar/[pagina]` (on-demand, protegida pelo Access) que lê a página do ramo de rascunho e desenha os mesmos componentes de bloco. Para alterações não guardadas, o editor envia o JSON por `postMessage` e a rota redesenha só o bloco alterado (`/painel/previsualizar/bloco`), trocando o HTML no iframe. Assim não é preciso rebuild para ver mudanças.
+Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhes no registo de alterações do Notion.
 
-Limite conhecido: blocos que dependem de dados de build (ex. lista de imóveis recentes) usam `getCollection` também em SSR — funciona porque o adaptador Cloudflare inclui a data store no Worker. Confirmar na Fase 3.
+### Fase 3: construtor de páginas (feita)
 
-### 4.6 Extras (depois do essencial)
+- [x] Motor de blocos, secção Páginas e pré-visualização (v0.4.0).
+- [x] Reis convertida para blocos e em `main` desde 8 de dezembro de 2026.
+- [x] As 20 páginas comparadas com as anteriores: texto e HTML iguais (16/12/2026).
+- [x] Página nova criada, publicada e apagada em produção, nas 4 línguas (16/12/2026).
+- [x] Corrigido o CSS do site que entrava em Páginas e Textos do painel (v0.4.1).
 
-- **Menu de navegação** editável (cabeçalho e rodapé), a partir das páginas
-- **Biblioteca de média** (imagens no repo ou R2, com otimização no build)
-- **SEO por página** (título, descrição, imagem de partilha) — já incluído no modelo de página
-- **Papéis**: administrador (eu) vs. editor (cliente) — editor não apaga páginas nem mexe em definições técnicas
-- **Histórico**: ver publicações anteriores (commits) e reverter
+**Pronto quando:** as 20 páginas da Reis (5 × 4 línguas) têm o mesmo texto e HTML visível que antes, e o cliente consegue criar, pré-visualizar e publicar uma página nova.
 
-## 5. Estrutura do repositório `painel-astro`
+### Fase 4A: segurança e RGPD
 
-```
-painel-astro/
-  package.json            # "name": "painel-astro", exports: ., ./config, ./blocos, ./textos
-  src/
-    integracao.ts         # a integração Astro (rotas, middleware, dev bridge, build check)
-    config.ts             # definirPainel + tipos + validação Zod da config
-    blocos/               # definirBloco, campo.*, RenderBlocos.astro
-    textos/               # marca(), textosPagina()
-    i18n/pt.json, en.json # textos da interface do painel
-    nucleo/
-      armazem/            # github.ts, local.ts, tipos.ts
-      acesso.ts
-      esquemas.ts         # leitura dos .schema.json do Astro → descrição de formulário
-    rotas/                # páginas e API injetadas (/painel/**)
-    ui/                   # Painel.astro, componentes de formulário, painel.css, cliente.ts
-    modulos/mensagens/    # módulo opcional D1
-  scripts/verificar-textos.mjs
-  exemplo/                # site Astro mínimo para testar o pacote (playground)
-  docs/                   # guia: instalar, configurar, criar blocos
-```
+**Alta prioridade**
+- [ ] `armazem/github.ts`: recusar caminhos fora de `armazem.pastas`, ao gravar **e** ao publicar. Hoje só o modo local faz esta verificação.
+- [ ] Limpeza das mensagens antigas com um Cron Trigger diário. Hoje só são apagadas quando alguém abre a lista.
+- [ ] Receção de formulários no pacote: Turnstile, validação, limites de tamanho e de pedidos.
 
-Escrito em TypeScript, distribuído como fontes `.ts`/`.astro` (o Astro/Vite compila no site — sem passo de build próprio no início).
+**Média e baixa prioridade**
+- [ ] Trocar o token do GitHub por uma GitHub App com tokens de curta duração.
+- [ ] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site.
+- [ ] Impedir HTML escrito à mão no corpo dos `.md`, porque o Astro deixa-o passar para a página.
+- [ ] Voltar a pedir as chaves do Access quando o `kid` for desconhecido. Hoje uma chave nova pode ser recusada durante uma hora.
+- [ ] Testes automáticos do login, das rotas e dos caminhos, a correr em cada versão.
+- [ ] Atualizar as dependências com alertas no `npm audit`.
 
-## 6. Fases
+**Pronto quando:** os testes passam; gravar ou publicar fora das pastas de conteúdo dá erro; uma mensagem fora do prazo desaparece sem ninguém abrir o painel; e `/painel` continua a pedir login depois de o resto da Reis ficar público.
 
-### Fase 1 — Núcleo do pacote, Reis a usá-lo (sem mudar o que o cliente vê)
-- Criar o repo `valterosa/painel-astro` com a estrutura acima e o site `exemplo/`.
-- Mover o código genérico da Reis (§3) para o pacote; tirar tudo o que é Reis para a config.
-- i18n da interface (PT/EN) com seletor no menu de conta.
-- Imóveis e Consultores ficam como formulários próprios registados pela Reis.
-- Reis instala `painel-astro` via GitHub e apaga o código duplicado.
+### Fase 4B: publicação por item e papéis
 
-**Pronto quando:** a Reis em produção tem exatamente as mesmas funções de hoje (Imóveis, Mensagens, Consultores, Definições, Textos, Publicar, logout) vindas do pacote; o `exemplo/` corre o painel em modo local com config mínima; `npm run build` passa nos dois.
+- [ ] Estado por item na lista: publicado, alterado, novo.
+- [ ] Publicar e descartar só um item (ver §4.5).
+- [ ] Papéis: **administrador** (eu) e **editor** (cliente). O editor não apaga páginas nem mexe nas definições técnicas.
+- [ ] Histórico: ver publicações anteriores e reverter.
 
-### Fase 2 — Formulários automáticos
-- Gerador de formulários a partir de `.astro/collections/*.schema.json` + pistas.
-- Substituir Consultores e Definições da Reis pelo formulário automático.
+**Pronto quando:** com um artigo a meio e uma casa pronta, o cliente publica a casa e o artigo continua em rascunho.
 
-**Pronto quando:** adicionar uma coleção nova no `content.config.ts` do `exemplo/` faz aparecer uma secção no painel sem escrever código de painel.
+### Fase 4C: módulo de listagens
 
-### Fase 3 — Construtor de páginas + migração da Reis para blocos
-- `definirBloco`, `campo.*`, render de blocos, rota dinâmica de páginas.
-- Converter os componentes da Reis em blocos (Topo, Quem, Destaque, Tipos, Recentes, Venda, Confiança, Instagram, Faixa, Numerada, Chamada, FormAvaliação, Pilares, História, Perguntas, Contactos…).
-- Converter as 5 páginas (`src/content/paginas/*.yaml`) para listas de blocos, mantendo todos os textos e traduções.
-- Secção "Páginas" no painel: lista, biblioteca, ordenar, inserir, apagar, pré-visualização SSR.
+- [ ] Passar os Imóveis da Reis para um módulo do pacote, configurável.
+- [ ] Galeria com ordem e fotografia de capa.
+- [ ] Estado (disponível, reservado, vendido) e destaque.
+- [ ] Procura e filtros na lista do painel.
+- [ ] Componentes base para o site: lista, filtros e ficha.
 
-**Pronto quando:** as 20 páginas da Reis geradas por blocos têm o mesmo texto/HTML visível que hoje (comparar como no refactor anterior); o cliente consegue criar uma página nova a partir de blocos, pré-visualizá-la e publicá-la.
+**Pronto quando:** a Reis usa o módulo sem perder funções, e o `exemplo/` tem uma listagem que não é de casas, só com configuração.
 
-### Fase 4 — Extras
-Menu, biblioteca de média, papéis, histórico/reverter. Prioridade definida depois de a Reis usar a Fase 3.
+### Fase 4D: módulo de blog
+
+- [ ] Editor com títulos, negrito, listas, ligações e imagens, que grava Markdown.
+- [ ] Categorias, autor, resumo e imagem de capa.
+- [ ] Data de publicação. Agendar obriga a um rebuild automático, porque o site é estático.
+- [ ] RSS, sitemap e dados estruturados (SEO e AEO).
+
+**Pronto quando:** o cliente escreve, pré-visualiza e publica um artigo com imagens sem ver Markdown.
+
+### Fase 4E: extras
+
+Menu de navegação editável (cabeçalho e rodapé), biblioteca de média, variantes de blocos, campos de vídeo e de ficheiro. Prioridade definida pelos pedidos dos clientes.
+
+### Depois: outros clientes
+
+1. Reis no ar durante um ou dois meses, como caso real.
+2. Guia de instalação testado num site novo, do zero.
+3. Atualização dos sites automatizada, antes do terceiro cliente.
+4. Só então, migrar clientes do Webflow, a começar por um site pequeno.
+
+## 6. Como se entrega a um cliente
+
+**Contas** (em nome do cliente, comigo como membro)
+- Domínio e conta Cloudflare: Worker, Access, D1 e R2.
+- Repositório do site, com cópia em nome do cliente ou transferência prevista no contrato.
+
+**Antes de abrir ao público**
+- [ ] `/painel` protegido pelo Access no domínio final e em `workers.dev`.
+- [ ] URLs de pré-visualização desligados ou atrás do Access.
+- [ ] Token do GitHub só com acesso a este repositório.
+- [ ] 2FA ou passkey no GitHub, na Cloudflare, no email e no registo do domínio.
+- [ ] Formulários testados, com política de privacidade e prazo de conservação certos.
+- [ ] Publicar e reverter testados uma vez em produção.
+
+**Custos de plataforma** (preços consultados em 16/12/2026)
+- Workers pago: 5 $/mês por conta. O plano grátis só dá 10 ms de CPU por pedido, o que pode ser pouco para o painel. A confirmar com medições na Reis.
+- Access: grátis até 50 utilizadores.
+- R2: grátis até 10 GB por mês.
+
+**Manutenção mensal, no contrato:** atualizações do Astro e do painel, cópia de segurança da D1 e suporte. Com o painel há código a correr no servidor, por isso as atualizações de segurança não podem esperar.
 
 ## 7. Riscos e cuidados
 
-- **Não partir a Reis em produção:** cada fase entra num ramo, verifica-se em modo local e na pré-visualização do Workers, só depois `main`.
-- **Versões do pacote:** a Reis fixa uma tag (`#v0.1.0`); atualizar é um passo consciente.
-- **Segredos:** nada de tokens no repo; o cliente nunca vê tokens; Access continua a proteger `/painel`.
-- **Performance do site público:** os blocos não podem trazer JS do painel para o site; marcas `data-ed` só têm custo de atributos.
-- **Simplicidade para o cliente:** cada bloco tem poucos campos e nomes claros; nada de estilos livres (cores, margens) — isso é o que separa isto do Webflow.
+- **Sou o único a manter o painel.** Conteúdo em ficheiros normais, que qualquer programador Astro consegue usar, e contas em nome do cliente.
+- **Não partir sites em produção:** cada mudança entra num ramo, é testada em modo local e na pré-visualização da Cloudflare, e só depois vai para `main`.
+- **Uma falha no pacote afeta todos os sites.** É preciso saber que versão cada um tem (Notion → Sites) e conseguir atualizar todos depressa.
+- **Segredos:** nada de tokens no repo; o cliente nunca vê tokens.
+- **npm 12:** bloqueia pacotes instalados a partir do GitHub. É preciso `--allow-git=root` na instalação, também no build da Cloudflare.
+- **Desempenho do site público:** os blocos não podem trazer JS do painel para o site.
+- **Simplicidade para o cliente:** poucos campos e nomes claros. É isto que separa o painel do Webflow.
 
-## 8. Referências
+## 8. Decisões em aberto
 
-- Código atual: `reis-site/src/painel`, `reis-site/PAINEL.md`
-- Site de teste: https://reis-living-site.valterosa.workers.dev
+| Decisão | Opções | Sugestão |
+|---|---|---|
+| Ordem da fase 4 | Listagens ou blog primeiro | Listagens, porque a Reis já as usa |
+| Repositório do pacote | Público (como está) ou privado | Decidir antes do segundo cliente. Se for privado, o build da Cloudflare precisa de credenciais para o instalar. |
+| Licença | `UNLICENSED` (como está) ou aberta | Depende da decisão anterior |
+| Contas dos clientes | Em nome deles ou na minha | Em nome deles |
+| Abrir a Reis ao público | Antes ou depois da fase 4A | Depois dos três pontos de alta prioridade |
+
+## 9. Estrutura do repositório
+
+```
+painel-astro/
+  index.js                # a integração Astro (rotas, middleware, ponte local, verificação no build)
+  config.js, config.d.ts  # definirPainel, validação e tipos da config
+  src/
+    middleware.ts         # acesso, origem dos pedidos, cabeçalhos
+    nucleo/               # acesso, armazém (github, local), coleções, páginas, textos, imagens
+    blocos/               # definirBloco, campo.*, RenderBlocos, Imagem, rota das páginas
+    textos/               # marca(), textosPagina()
+    modulos/mensagens.ts  # módulo opcional (D1)
+    rotas/                # páginas e API injetadas (/painel/**)
+    ui/                   # moldura, formulários, editores, CSS
+    i18n/                 # textos da interface (PT/EN)
+    ponte-local.js        # gravação nos ficheiros em `astro dev`
+  scripts/verificar-textos.mjs
+  exemplo/                # site mínimo para testar o pacote
+```
+
+Escrito em TypeScript e distribuído como fontes `.ts`/`.astro`: o Astro compila no site, sem passo de build próprio.
+
+## 10. Referências
+
+- Registo central (pedidos, versões, sites): [Notion](https://app.notion.com/p/42f90d5ddd2581a2a25ffaf2818578f3)
+- Reis: `reis-site/PAINEL.md` · [site de teste](https://reis-living-site.valterosa.workers.dev)
 - Astro: Integration API (`injectRoute`, `addMiddleware`), Content Collections JSON Schema (`.astro/collections`)
