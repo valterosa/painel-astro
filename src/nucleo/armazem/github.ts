@@ -1,3 +1,4 @@
+import { dentroDasPastas, limparCaminho } from './caminhos.js';
 import { ErroArmazem, type Alteracao, type Armazem, type Ficheiro } from './tipos';
 
 /*
@@ -5,6 +6,7 @@ import { ErroArmazem, type Alteracao, type Armazem, type Ficheiro } from './tipo
  *  - cada "Guardar" é um commit no ramo de rascunho (por omissão `painel-rascunho`);
  *  - "Publicar" junta o rascunho ao ramo do site (merge), e a Cloudflare reconstrói o site;
  *  - "Descartar" põe o rascunho igual ao que está publicado.
+ * Gravar e publicar só mexem em ficheiros dentro de `armazem.pastas`; o resto é recusado.
  * Assim, o histórico do GitHub guarda todas as versões e qualquer publicação pode ser revertida.
  */
 
@@ -15,6 +17,7 @@ interface Configuracao {
   readonly repositorio: string; // "conta/nome"
   readonly ramo: string; // ramo publicado, normalmente "main"
   readonly rascunho: string; // ramo do rascunho, normalmente "painel-rascunho"
+  readonly pastas: readonly string[]; // únicas pastas onde se grava e publica (armazem.pastas)
 }
 
 type Pedido = { method?: string; body?: unknown; accept?: string };
@@ -118,6 +121,35 @@ export function armazemGithub(cfg: Configuracao): Armazem {
     return resposta;
   }
 
+  /** As alterações com o caminho limpo; erro se alguma estiver fora das pastas de conteúdo. */
+  function verificadas(alteracoes: readonly Alteracao[]): Alteracao[] {
+    return alteracoes.map((a) => {
+      const caminho = limparCaminho(a.caminho);
+      if (!caminho || !dentroDasPastas(caminho, cfg.pastas)) throw new ErroArmazem(`Caminho fora das pastas de conteúdo: ${a.caminho}`);
+      return { ...a, caminho };
+    });
+  }
+
+  /** Todos os ficheiros de um commit: caminho → modo e conteúdo (sha). */
+  async function ficheirosDoCommit(sha: string): Promise<Map<string, string>> {
+    const r = await json<{ truncated: boolean; tree: { path: string; mode: string; type: string; sha: string }[] }>(`${repo}/git/trees/${sha}?recursive=1`);
+    if (r.truncated) throw new ErroArmazem('O repositório tem ficheiros a mais para confirmar o que vai ser publicado.');
+    return new Map(r.tree.filter((f) => f.type !== 'tree').map((f) => [f.path, `${f.mode} ${f.sha}`]));
+  }
+
+  /**
+   * Ficheiros que o rascunho criou, mudou ou apagou fora das pastas de conteúdo (ex.: um commit feito à mão).
+   * Compara as árvores completas: a lista de ficheiros do /compare acaba nos 300.
+   */
+  async function foraDasPastas(rascunho: string): Promise<string[]> {
+    const c = await json<{ ahead_by: number; merge_base_commit: { sha: string } }>(`${repo}/compare/${encodeURIComponent(cfg.ramo)}...${rascunho}`);
+    if (c.ahead_by === 0) return [];
+    const [antes, depois] = await Promise.all([ficheirosDoCommit(c.merge_base_commit.sha), ficheirosDoCommit(rascunho)]);
+    return [...new Set([...antes.keys(), ...depois.keys()])]
+      .filter((f) => antes.get(f) !== depois.get(f) && !dentroDasPastas(f, cfg.pastas))
+      .sort();
+  }
+
   async function arvoreDe(alteracoes: readonly Alteracao[]) {
     const entradas = [];
     for (const a of alteracoes) {
@@ -149,7 +181,7 @@ export function armazemGithub(cfg: Configuracao): Armazem {
     },
     async gravar(alteracoes, mensagem, autor) {
       if (alteracoes.length === 0) return;
-      const entradas = await arvoreDe(alteracoes);
+      const entradas = await arvoreDe(verificadas(alteracoes));
       // Duas tentativas: se outra pessoa gravou entretanto, refaz sobre o commit dela.
       for (let tentativa = 0; tentativa < 2; tentativa++) {
         const pai = await garantirRascunho();
@@ -182,10 +214,13 @@ export function armazemGithub(cfg: Configuracao): Armazem {
       return { modo: 'github', pendentes: (c.files ?? []).map((f) => f.filename) };
     },
     async publicar(autor) {
-      await garantirRascunho();
+      const rascunho = await garantirRascunho();
+      const fora = await foraDasPastas(rascunho);
+      if (fora.length > 0) return { tipo: 'fora', ficheiros: fora };
       const resposta = await gh(`${repo}/merges`, {
         method: 'POST',
-        body: { base: cfg.ramo, head: RAMO_RASCUNHO, commit_message: `Publicar alterações do painel (${autor})` },
+        // Junta o commit verificado, e não o ramo: alguém pode gravar entretanto.
+        body: { base: cfg.ramo, head: rascunho, commit_message: `Publicar alterações do painel (${autor})` },
       });
       if (resposta.status === 204) return { tipo: 'nada' };
       if (resposta.status === 409) return { tipo: 'conflito' };

@@ -25,6 +25,8 @@ export type ResultadoPublicar =
   | { readonly tipo: 'publicado' }
   | { readonly tipo: 'nada' }
   | { readonly tipo: 'conflito' }
+  /** Não publicou: o rascunho mexe em ficheiros fora de `armazem.pastas`. */
+  | { readonly tipo: 'fora'; readonly ficheiros: readonly string[] }
   | { readonly tipo: 'local' };
 
 export interface Armazem {
@@ -33,7 +35,7 @@ export interface Armazem {
   ficheiros(pasta: string, profundidade?: number): Promise<Ficheiro[]>;
   ler(caminho: string): Promise<string | null>;
   lerBinario(caminho: string): Promise<ArrayBuffer | null>;
-  /** Grava várias alterações de uma vez (um só commit no modo github). */
+  /** Grava várias alterações de uma vez (um só commit no modo github). Fora de `armazem.pastas` dá erro e não grava nenhuma. */
   gravar(alteracoes: readonly Alteracao[], mensagem: string, autor: string): Promise<void>;
   estado(): Promise<Estado>;
   publicar(autor: string): Promise<ResultadoPublicar>;

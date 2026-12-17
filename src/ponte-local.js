@@ -11,21 +11,24 @@
  */
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { dentroDasPastas, limparCaminho } from './nucleo/armazem/caminhos.js';
 
 const TEXTO = /\.(md|ya?ml|json)$/i;
 const LIMITE_PEDIDO = 30 * 1024 * 1024;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
-function caminhoSeguro(raiz, relativo, PASTAS) {
-  if (typeof relativo !== 'string' || relativo.length === 0 || relativo.length > 300) throw new Error('Caminho inválido');
-  const limpo = path.posix.normalize(relativo.replaceAll('\\', '/'));
-  if (limpo.startsWith('/') || limpo.split('/').includes('..')) throw new Error('Caminho inválido');
-  if (!PASTAS.some((p) => limpo.startsWith(p))) throw new Error('Caminho fora das pastas de conteúdo');
+function caminhoSeguro(raiz, relativo, pastas) {
+  const limpo = limparCaminho(relativo);
+  if (!limpo) throw new Error('Caminho inválido');
+  if (!dentroDasPastas(limpo, pastas)) throw new Error('Caminho fora das pastas de conteúdo');
   return { absoluto: path.join(raiz, limpo), relativo: limpo };
 }
 
 async function ficheiros(raiz, pasta, profundidade, pastas) {
-  const { absoluto, relativo } = caminhoSeguro(raiz, pasta.endsWith('/') ? pasta : pasta + '/', pastas);
+  const limpa = limparCaminho(pasta);
+  if (!limpa) throw new Error('Caminho inválido');
+  // Ao listar, a própria pasta da config também serve (ex.: src/content).
+  if (!dentroDasPastas(`${limpa}/x`, pastas)) throw new Error('Caminho fora das pastas de conteúdo');
   const saida = [];
   async function percorrer(abs, rel, nivel) {
     let entradas;
@@ -42,7 +45,7 @@ async function ficheiros(raiz, pasta, profundidade, pastas) {
       else if (e.isFile() && TEXTO.test(e.name)) saida.push({ caminho: filhoRel, texto: await readFile(filhoAbs, 'utf8') });
     }
   }
-  await percorrer(absoluto, relativo, 1);
+  await percorrer(path.join(raiz, limpa), `${limpa}/`, 1);
   return saida;
 }
 

@@ -15,6 +15,7 @@ const AVISOS: Record<string, { tipo: 'ok' | 'erro'; chave: ChaveTexto }> = {
   descartado: { tipo: 'ok', chave: 'aviso.descartado' },
   local: { tipo: 'ok', chave: 'aviso.local' },
   conflito: { tipo: 'erro', chave: 'aviso.conflito' },
+  fora: { tipo: 'erro', chave: 'aviso.fora' },
   erro: { tipo: 'erro', chave: 'aviso.erro' },
   arquivada: { tipo: 'ok', chave: 'aviso.arquivada' },
   desarquivada: { tipo: 'ok', chave: 'aviso.desarquivada' },

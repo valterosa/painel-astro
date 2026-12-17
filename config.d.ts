@@ -176,7 +176,7 @@ export interface ConfigPainel {
   armazem?: {
     /** Ramo onde o painel grava antes de publicar. */
     rascunho?: string;
-    /** Únicas pastas onde o painel lê e grava. */
+    /** Únicas pastas onde o painel grava e publica (por omissão src/content/ e src/assets/). */
     pastas?: string[];
   };
 }

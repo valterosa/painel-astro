@@ -9,7 +9,8 @@ export const POST: APIRoute = async ({ request, url, locals, redirect }) => {
   const voltar = destinoSeguro((await request.formData()).get('voltar'));
   try {
     const r = await obterArmazem(url).publicar(locals.painel?.email ?? '');
-    const aviso = { publicado: 'publicado', nada: 'nada', conflito: 'conflito', local: 'local' }[r.tipo];
+    if (r.tipo === 'fora') console.error('[painel] publicar recusado: alterações fora das pastas de conteúdo', r.ficheiros);
+    const aviso = { publicado: 'publicado', nada: 'nada', conflito: 'conflito', fora: 'fora', local: 'local' }[r.tipo];
     return redirect(comAviso(voltar, aviso), 303);
   } catch (e) {
     console.error('[painel] publicar', e);

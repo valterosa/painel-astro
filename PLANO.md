@@ -13,7 +13,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 1. Núcleo do pacote | Feita (v0.1.0). Reis a usá-lo em produção. |
 | 2. Formulários automáticos | Feita (v0.2.0 e v0.2.1). Menu lateral na v0.3.0. |
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
-| 4A. Segurança e RGPD | Por começar. **Antes de abrir a Reis ao público.** |
+| 4A. Segurança e RGPD | Em curso. **Antes de abrir a Reis ao público.** |
 | 4B. Publicação por item e papéis | Por começar |
 | 4C. Módulo de listagens | Por começar |
 | 4D. Módulo de blog | Por começar |
@@ -168,7 +168,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 ### Fase 4A: segurança e RGPD
 
 **Alta prioridade**
-- [ ] `armazem/github.ts`: recusar caminhos fora de `armazem.pastas`, ao gravar **e** ao publicar. Hoje só o modo local faz esta verificação.
+- [x] `armazem/github.ts`: recusar caminhos fora de `armazem.pastas`, ao gravar **e** ao publicar.
 - [ ] Limpeza das mensagens antigas com um Cron Trigger diário. Hoje só são apagadas quando alguém abre a lista.
 - [ ] Receção de formulários no pacote: Turnstile, validação, limites de tamanho e de pedidos.
 
