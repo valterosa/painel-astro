@@ -3,7 +3,12 @@
 declare namespace App {
   interface Locals {
     /** Quem entrou no painel e em que língua vê a interface (definido pelo middleware do painel). */
-    painel?: { email: string; lingua: 'pt' | 'en' };
+    painel?: {
+      email: string;
+      lingua: 'pt' | 'en';
+      /** Para scripts inline nas secções próprias do site: <script is:inline nonce={Astro.locals.painel?.nonce}>. */
+      nonce: string;
+    };
   }
 }
 

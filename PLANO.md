@@ -174,7 +174,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 **Média e baixa prioridade**
 - [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Na Reis desde 17/12/2026, testada em produção (v0.6.0).
-- [ ] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site.
+- [x] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site (`exemplo/public/_headers`). Testados com uma cópia da Reis; falta sair numa versão e pôr o `_headers` na Reis.
 - [ ] Impedir HTML escrito à mão no corpo dos `.md`, porque o Astro deixa-o passar para a página.
 - [ ] Voltar a pedir as chaves do Access quando o `kid` for desconhecido. Hoje uma chave nova pode ser recusada durante uma hora.
 - [ ] Testes automáticos do login, das rotas e dos caminhos, a correr em cada versão.
@@ -269,7 +269,7 @@ painel-astro/
   index.js                # a integração Astro (rotas, middleware, ponte local, verificação no build)
   config.js, config.d.ts  # definirPainel, validação e tipos da config
   src/
-    middleware.ts         # acesso, origem dos pedidos, cabeçalhos
+    middleware.ts         # acesso, origem dos pedidos, cabeçalhos (nucleo/cabecalhos.ts)
     nucleo/               # acesso, armazém (github, local), coleções, páginas, textos, imagens
     blocos/               # definirBloco, campo.*, RenderBlocos, Imagem, rota das páginas
     textos/               # marca(), textosPagina()

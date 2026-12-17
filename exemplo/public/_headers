@@ -1,0 +1,9 @@
+# Cabeçalhos das páginas e ficheiros estáticos do site (modelo do painel-astro; ver README).
+# Não se aplicam ao que corre no Worker: /painel tem os seus, postos pelo pacote.
+# SAMEORIGIN e frame-ancestors 'self' têm de ficar assim: o editor de textos mostra o site num iframe.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'

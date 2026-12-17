@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
-import { verificarAcesso } from './nucleo/acesso';
+import { dominioAcesso, verificarAcesso } from './nucleo/acesso';
 import { ErroArmazem } from './nucleo/armazem/tipos';
+import { cabecalhosPainel, novoNonce } from './nucleo/cabecalhos';
 import { linguaDoPedido } from './nucleo/config';
 import { t, type LinguaPainel } from './i18n';
 
@@ -15,12 +16,8 @@ export const onRequest = defineMiddleware(async (contexto, seguinte) => {
   }
 
   const lingua = linguaDoPedido(request.headers.get('cookie'));
-  const cabecalhos = {
-    'X-Robots-Tag': 'noindex, nofollow',
-    'Cache-Control': 'no-store',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'same-origin',
-  };
+  const nonce = novoNonce();
+  const cabecalhos = cabecalhosPainel({ caminho: url.pathname, nonce, dominioAcesso: dominioAcesso() });
 
   // Pedidos que alteram dados só podem vir do próprio painel.
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -37,14 +34,19 @@ export const onRequest = defineMiddleware(async (contexto, seguinte) => {
       headers: { ...cabecalhos, 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
-  contexto.locals.painel = { email: acesso.email, lingua };
+  contexto.locals.painel = { email: acesso.email, lingua, nonce };
 
   // As páginas do painel são pequenas: lemos a resposta inteira antes de a enviar. Assim, um erro
   // a meio (ex.: o GitHub recusar o acesso) dá uma página com a explicação, e não uma página partida.
   let resposta: Response;
   try {
     const original = await seguinte();
-    resposta = new Response(await original.arrayBuffer(), { status: original.status, statusText: original.statusText, headers: original.headers });
+    let corpo: ArrayBuffer | string = await original.arrayBuffer();
+    if (import.meta.env.DEV && original.headers.get('content-type')?.startsWith('text/html')) {
+      // A barra de desenvolvimento do Astro traz um script inline, que sem o nonce ficava bloqueado.
+      corpo = new TextDecoder().decode(corpo).replace('<script>window.__astro_dev_toolbar__', `<script nonce="${nonce}">window.__astro_dev_toolbar__`);
+    }
+    resposta = new Response(corpo, { status: original.status, statusText: original.statusText, headers: original.headers });
   } catch (e) {
     console.error('[painel]', e);
     const motivo = e instanceof ErroArmazem ? e.message : t(lingua, 'aviso.erro');
@@ -63,7 +65,7 @@ export const onRequest = defineMiddleware(async (contexto, seguinte) => {
 
 function paginaRecusada(lingua: LinguaPainel, motivo: string, titulo = t(lingua, 'acesso.titulo')): string {
   const texto = motivo.replace(/[<>&]/g, '');
-  return `<!doctype html><html lang="${lingua === 'pt' ? 'pt-PT' : 'en'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return `<!doctype html><html lang="${lingua === 'pt' ? 'pt-PT' : 'en'}" data-painel-erro><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${t(lingua, 'painel')}</title><body style="font-family:system-ui;display:grid;place-items:center;min-height:90vh;color:#232339">
 <div style="max-width:28rem;text-align:center"><h1 style="font-weight:600">${titulo}</h1><p>${texto}</p>
 <p><a href="/painel">${t(lingua, 'acesso.tentar')}</a></p></div></body></html>`;

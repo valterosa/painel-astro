@@ -283,6 +283,18 @@ const { lingua, t } = interfacePainel(Astro.locals);
 
 O script do painel (confirmações, procura, separadores, aviso de alterações por guardar, fotografia única e galeria) já vem na moldura. A galeria usa `<div data-fotos data-api="/painel/api/…" data-entrada="<id>" data-campo-entrada="imovel">`.
 
+## Cabeçalhos de segurança
+
+**No painel**, o middleware põe a CSP, `nosniff` e os outros cabeçalhos. Não é preciso configurar nada. Nas secções próprias do site em `/painel/…`, a CSP obriga a que:
+
+- os scripts estejam em ficheiros do site. Atributos como `onclick="…"` não funcionam;
+- um script inline leve o nonce do pedido: `<script is:inline nonce={Astro.locals.painel?.nonce}>`. O Astro põe inline, na build, os `<script>` com menos de 4 KB; nesses casos use também `is:inline` com o nonce. Em `astro dev` esses scripts funcionam na mesma, por isso confirme na build;
+- imagens, pedidos e iframes venham do próprio site (as imagens também podem ser `data:` e `blob:`).
+
+A pré-visualização das páginas (`/painel/previsualizar/…`) tem uma política própria, que deixa passar os scripts, mapas e vídeos do site.
+
+**No site**, copie [exemplo/public/_headers](exemplo/public/_headers) para `public/_headers`. Vale para as páginas e ficheiros estáticos, não para o que corre no Worker. Mantenha `SAMEORIGIN` e `frame-ancestors 'self'`: com `DENY` ou `'none'`, o editor de textos deixa de abrir. Se um formulário do site enviar para outro domínio, acrescente-o a `form-action`. O modelo não limita os scripts do site, porque isso depende do que cada site usa.
+
 ## Mensagens
 
 ```ts

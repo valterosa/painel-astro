@@ -1,7 +1,7 @@
 /*
  * Editor de páginas feitas de blocos (painel → Páginas → uma página).
- * O estado da página vive aqui; cada alteração redesenha a pré-visualização (POST para
- * /painel/previsualizar/<id>, posta no iframe com srcdoc) e "Guardar" envia tudo para
+ * O estado da página vive aqui; cada alteração redesenha a pré-visualização (um formulário envia-a
+ * para /painel/previsualizar/<id>, dentro do iframe) e "Guardar" envia tudo para
  * /painel/api/paginas. Fotografias novas: blob: na pré-visualização, base64 ao guardar.
  */
 
@@ -57,7 +57,7 @@ function iniciar(raiz: HTMLElement) {
   const tx = (k: string, vars: Record<string, string> = {}) => (cfg.textos[k] ?? k).replace(/\{(\w+)\}/g, (_, v: string) => vars[v] ?? '');
   const defDe = (tipo: unknown) => cfg.definicoes.find((d) => d.tipo === tipo);
 
-  const iframe = $<HTMLIFrameElement>('[data-pg-iframe]');
+  let iframe = $<HTMLIFrameElement>('[data-pg-iframe]'); // muda a cada atualização da pré-visualização
   const palco = $('[data-pg-palco]');
   const moldura = $('[data-pg-moldura]');
   const carregar = $('[data-pg-carregar]');
@@ -160,40 +160,60 @@ function iniciar(raiz: HTMLElement) {
   }
   new ResizeObserver(ajustar).observe(palco);
 
-  let pedido = 0;
+  // A página vai por um formulário cujo destino é o iframe, e não por fetch + srcdoc: assim a
+  // pré-visualização tem a sua própria política de segurança (ver nucleo/cabecalhos.ts).
+  const envio = el(
+    'form',
+    { method: 'post', enctype: 'multipart/form-data', action: `/painel/previsualizar/${encodeURIComponent(cfg.id)}`, hidden: true },
+    el('input', { type: 'hidden', name: 'lingua' }),
+    el('input', { type: 'hidden', name: 'pagina' }),
+  );
+  raiz.append(envio);
+
   let pausa: number | undefined;
+  let numero = 0;
+  let aCaminho: HTMLIFrameElement | null = null;
   const agendarPrevia = () => {
     clearTimeout(pausa);
     pausa = window.setTimeout(atualizarPrevia, 450);
   };
 
-  async function atualizarPrevia() {
-    const n = ++pedido;
+  /**
+   * Cada atualização abre num iframe novo, escondido, que toma o lugar do anterior quando está pronto.
+   * Enviar sempre para o mesmo juntava uma entrada ao histórico, e o botão Recuar não saía do editor.
+   */
+  function atualizarPrevia() {
     carregar.hidden = false;
-    try {
-      const r = await fetch(`/painel/previsualizar/${encodeURIComponent(cfg.id)}?lingua=${lingua}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pagina: montar(false) }),
-      });
-      if (n !== pedido) return;
-      if (!r.ok) throw new Error(String(r.status));
-      const html = await r.text();
-      if (n !== pedido) return;
-      const y = iframe.contentWindow?.scrollY ?? 0;
-      iframe.onload = () => {
-        iframe.contentWindow?.scrollTo(0, y);
-        prepararIframe();
-        carregar.hidden = true;
-      };
-      iframe.srcdoc = html;
-    } catch (e) {
-      console.error('[painel] pré-visualização', e);
-      if (n === pedido) {
-        carregar.hidden = true;
+    aCaminho?.remove();
+    const novo = iframe.cloneNode() as HTMLIFrameElement;
+    novo.name = `pg-previa-${++numero}`;
+    Object.assign(novo.style, { position: 'absolute', inset: '0', visibility: 'hidden' });
+    aCaminho = novo;
+    iframe.after(novo);
+    novo.addEventListener('load', () => {
+      const doc = novo.contentDocument;
+      if (novo !== aCaminho || doc?.URL === 'about:blank') return;
+      aCaminho = null;
+      carregar.hidden = true;
+      // Os erros chegam como texto simples, como página de erro do painel ou de fora (o login do Access).
+      if (!doc || doc.contentType !== 'text/html' || doc.documentElement.hasAttribute('data-painel-erro')) {
+        novo.remove();
         mostrarErro(tx('pag.erroPrevia'));
+        return;
       }
+      const y = iframe.contentWindow?.scrollY ?? 0;
+      iframe.remove();
+      iframe = novo;
+      Object.assign(novo.style, { position: '', inset: '', visibility: '' });
+      ajustar();
+      novo.contentWindow?.scrollTo(0, y);
+      prepararIframe();
+    });
+    envio.target = novo.name;
+    for (const [nome, valor] of Object.entries({ lingua, pagina: JSON.stringify(montar(false)) })) {
+      envio.querySelector<HTMLInputElement>(`[name="${nome}"]`)!.value = valor;
     }
+    envio.submit();
   }
 
   function prepararIframe() {

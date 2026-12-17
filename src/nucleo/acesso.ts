@@ -61,16 +61,22 @@ async function verificarToken(token: string, equipa: string, aud: string): Promi
   return typeof dados.email === 'string' ? dados.email.toLowerCase() : null;
 }
 
+/** Domínio da equipa no Access (onde fica o login), ou null se não estiver configurado. */
+export function dominioAcesso(): string | null {
+  if (!PAINEL_ACCESS_EQUIPA) return null;
+  const equipa = PAINEL_ACCESS_EQUIPA.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  return equipa.includes('.') ? equipa : `${equipa}.cloudflareaccess.com`;
+}
+
 export async function verificarAcesso(request: Request, url: URL): Promise<Acesso> {
-  if (!PAINEL_ACCESS_EQUIPA || !PAINEL_ACCESS_AUD) {
+  const dominio = dominioAcesso();
+  if (!dominio || !PAINEL_ACCESS_AUD) {
     // Sem Access configurado, só se entra no próprio computador, em `astro dev`.
     if (import.meta.env.DEV && (url.hostname === 'localhost' || url.hostname === '127.0.0.1')) {
       return { tipo: 'ok', email: 'local' };
     }
     return { tipo: 'recusado', motivo: 'acesso.naoConfigurado' };
   }
-  const equipa = PAINEL_ACCESS_EQUIPA.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-  const dominio = equipa.includes('.') ? equipa : `${equipa}.cloudflareaccess.com`;
   const cookie = /(?:^|;\s*)CF_Authorization=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];
   const token = request.headers.get('cf-access-jwt-assertion') ?? cookie;
   if (!token) return { tipo: 'recusado', motivo: 'acesso.entrar' };

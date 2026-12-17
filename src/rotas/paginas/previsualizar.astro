@@ -2,7 +2,8 @@
 /*
  * Pré-visualização de uma página feita de blocos, desenhada no momento (não no build):
  *  GET  ?lingua=en          → a página guardada no rascunho
- *  POST ?lingua=en { pagina } → a página tal como está no editor, ainda por guardar
+ *  POST lingua, pagina (JSON) → a página tal como está no editor, ainda por guardar. É um envio de
+ *                               formulário para o iframe, para a resposta valer com os seus cabeçalhos.
  * As fotografias aparecem pela rota /painel/ficheiro (ou blob: das que acabaram de ser escolhidas).
  */
 import { Moldura } from 'virtual:painel/moldura';
@@ -16,20 +17,22 @@ export const prerender = false;
 
 const { t } = interfacePainel(Astro.locals);
 const id = String(Astro.params.id ?? '');
-const pedida = Astro.url.searchParams.get('lingua') ?? '';
+const envio = Astro.request.method === 'POST' ? await Astro.request.formData().catch(() => null) : null;
+const pedida = String((envio ?? Astro.url.searchParams).get('lingua') ?? '');
 const lang = config.linguas.conteudo.includes(pedida) ? pedida : config.linguas.principal;
 const guardada = await lerPagina(obterArmazem(Astro.url), id);
 if (!guardada) return new Response(t('pag.naoEncontrada'), { status: 404 });
 
 let dados: Record<string, unknown> = guardada.dados;
 if (Astro.request.method === 'POST') {
-  const texto = await Astro.request.text();
-  if (texto.length > 2_000_000) return new Response(null, { status: 413 });
+  const texto = envio?.get('pagina');
+  if (typeof texto !== 'string') return new Response(t('pag.erroPrevia'), { status: 400 });
+  if (texto.length > 2_000_000) return new Response(t('pag.erroPrevia'), { status: 413 });
   try {
-    const corpo = JSON.parse(texto) as { pagina?: unknown };
-    if (corpo.pagina && typeof corpo.pagina === 'object' && !Array.isArray(corpo.pagina)) dados = corpo.pagina as Record<string, unknown>;
+    const pagina = JSON.parse(texto) as unknown;
+    if (pagina && typeof pagina === 'object' && !Array.isArray(pagina)) dados = pagina as Record<string, unknown>;
   } catch {
-    return new Response(null, { status: 400 });
+    return new Response(t('pag.erroPrevia'), { status: 400 });
   }
 }
 const blocos = (Array.isArray(dados.blocos) ? dados.blocos : []).filter((b): b is Bloco => !!b && typeof b === 'object' && typeof (b as Bloco).id === 'string');
