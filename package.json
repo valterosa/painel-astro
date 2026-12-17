@@ -15,6 +15,7 @@
     "./mensagens": "./src/modulos/mensagens.ts",
     "./Painel.astro": "./src/ui/Painel.astro",
     "./cliente": "./src/ui/cliente.ts",
+    "./worker": "./src/worker.ts",
     "./middleware": "./src/middleware.ts",
     "./tipos": "./src/tipos.d.ts",
     "./package.json": "./package.json"

@@ -55,6 +55,8 @@ export function definirPainel(entrada) {
     : false;
   if (mensagens && !/^[a-z_][a-z0-9_]*$/.test(mensagens.tabela)) erro('mensagens.tabela só pode ter letras minúsculas, algarismos e _');
   if (mensagens) {
+    // Um prazo errado apagava mensagens a mais (a limpeza corre sozinha todos os dias).
+    if (!Number.isInteger(mensagens.diasConservacao) || mensagens.diasConservacao < 1) erro('mensagens.diasConservacao tem de ser um número inteiro de dias, a partir de 1');
     for (const c of Object.keys(mensagens.extras)) if (!/^[a-z_][a-z0-9_]*$/.test(c)) erro(`mensagens.extras: nome de coluna inválido "${c}"`);
   }
 

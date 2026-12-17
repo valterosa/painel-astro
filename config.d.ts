@@ -156,6 +156,7 @@ export interface ConfigPainel {
   mensagens?: {
     binding?: string;
     tabela?: string;
+    /** Dias até uma mensagem ser apagada (por omissão 730). A limpeza diária precisa do Cron Trigger: ver README. */
     diasConservacao?: number;
     /** Colunas extra, além de origem, assunto, nome, telefone, email, mensagem e lingua. */
     extras?: Record<string, Rotulo>;

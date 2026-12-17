@@ -1,4 +1,9 @@
 {
   "name": "painel-astro-exemplo",
-  "compatibility_date": "2026-11-23"
+  "compatibility_date": "2026-11-23",
+  // Entrada do painel: a do adaptador mais a limpeza diária das mensagens.
+  "main": "painel-astro/worker",
+  "triggers": { "crons": ["0 4 * * *"] },
+  // Só para testes locais (em .wrangler/): este site não é publicado.
+  "d1_databases": [{ "binding": "MENSAGENS", "database_name": "exemplo-mensagens", "database_id": "00000000-0000-0000-0000-000000000000" }]
 }

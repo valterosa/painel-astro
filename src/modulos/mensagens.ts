@@ -4,7 +4,8 @@ import { config } from 'virtual:painel/config';
 /*
  * Caixa de mensagens dos formulários do site, numa base D1 da Cloudflare (binding na config,
  * por omissão MENSAGENS). São dados pessoais: ficam fora do GitHub, na base de dados.
- * Os pedidos com mais de `diasConservacao` dias (por omissão dois anos) são apagados sozinhos.
+ * Os pedidos com mais de `diasConservacao` dias (por omissão dois anos) são apagados
+ * todos os dias por limparMensagens() (Cron Trigger, ver src/worker.ts) e também ao abrir a lista.
  *
  * O site grava com guardarMensagem() (ex.: na rota da API do formulário de contacto):
  *   import { guardarMensagem } from 'painel-astro/mensagens';
@@ -99,10 +100,23 @@ export async function guardarMensagem(m: NovaMensagem): Promise<number | null> {
 }
 
 /** Apaga os pedidos mais antigos do que o prazo de conservação (política de privacidade). */
-async function apagarAntigas(db: BaseD1) {
+async function apagarAntigas(db: BaseD1): Promise<number> {
   const { tabela, diasConservacao } = opcoes();
   const limite = new Date(Date.now() - diasConservacao * 86_400_000).toISOString();
-  await db.prepare(`DELETE FROM ${tabela} WHERE criada < ?`).bind(limite).run();
+  const r = await db.prepare(`DELETE FROM ${tabela} WHERE criada < ?`).bind(limite).run();
+  return r.meta.changes ?? 0;
+}
+
+/**
+ * Limpeza diária, sem ninguém abrir o painel: devolve quantas mensagens apagou.
+ * Dá erro se a base não estiver ligada, para a falha não passar despercebida.
+ */
+export async function limparMensagens(): Promise<number> {
+  const { binding } = opcoes();
+  const db = baseMensagens();
+  if (!db) throw new Error(`[painel-astro] Limpeza das mensagens: falta a ligação D1 "${binding}" no Worker.`);
+  await preparar(db);
+  return apagarAntigas(db);
 }
 
 export async function listarMensagens(db: BaseD1, filtro: Filtro): Promise<Mensagem[]> {

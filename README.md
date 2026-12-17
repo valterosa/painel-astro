@@ -266,7 +266,18 @@ mensagens: {
 },
 ```
 
-A rota da API do formulário do site grava com `guardarMensagem({ origem, assunto, nome, telefone, email, mensagem, lingua, ...extras })`, importado de `painel-astro/mensagens`. A tabela é criada sozinha. Os pedidos mais antigos do que `diasConservacao` (por omissão 730) são apagados.
+A rota da API do formulário do site grava com `guardarMensagem({ origem, assunto, nome, telefone, email, mensagem, lingua, ...extras })`, importado de `painel-astro/mensagens`. A tabela é criada sozinha.
+
+**Limpeza diária (obrigatória por causa do RGPD).** As mensagens com mais de `diasConservacao` dias (por omissão 730) são apagadas por um Cron Trigger, que se liga no `wrangler.jsonc` do site:
+
+```jsonc
+"main": "painel-astro/worker",            // a entrada do adaptador mais a limpeza
+"triggers": { "crons": ["0 4 * * *"] }    // todos os dias às 4h (UTC)
+```
+
+Sem estas duas linhas, as mensagens antigas só são apagadas quando alguém abre a lista no painel. Se o site já tiver a sua própria entrada do Worker, chame `limparMensagens()` (de `painel-astro/mensagens`) no `scheduled()` dela.
+
+Para testar em `astro dev`: `curl "http://localhost:4321/cdn-cgi/mf/scheduled?cron=0+4+*+*+*"`. O número de mensagens apagadas aparece no terminal e, em produção, nos registos do Worker.
 
 ## Desenvolver o pacote
 
@@ -274,7 +285,7 @@ A rota da API do formulário do site grava com `guardarMensagem({ origem, assunt
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
 
-O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
+O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos e a caixa de mensagens numa base D1 local. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
 
 **Versões:** cada site fixa uma tag (`#v0.1.0`). Para publicar uma versão nova:
 1. muda-se `version` no `package.json`;

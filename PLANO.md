@@ -169,7 +169,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 **Alta prioridade**
 - [x] `armazem/github.ts`: recusar caminhos fora de `armazem.pastas`, ao gravar **e** ao publicar.
-- [ ] Limpeza das mensagens antigas com um Cron Trigger diário. Hoje só são apagadas quando alguém abre a lista.
+- [x] Limpeza das mensagens antigas com um Cron Trigger diário (`painel-astro/worker`). Falta ligar na Reis, com a próxima versão do pacote.
 - [ ] Receção de formulários no pacote: Turnstile, validação, limites de tamanho e de pedidos.
 
 **Média e baixa prioridade**
