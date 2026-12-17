@@ -23,7 +23,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 O site tem de usar o adaptador `@astrojs/cloudflare` 14 (`npm install @astrojs/cloudflare@14`). O 15 troca o `wrangler.jsonc` por `cloudflare.config.ts` e o painel ainda não o suporta.
 
 ```bash
-npm install github:valterosa/painel-astro#v0.8.1
+npm install github:valterosa/painel-astro#v0.8.2
 ```
 
 ```js
