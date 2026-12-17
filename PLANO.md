@@ -175,7 +175,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 **Média e baixa prioridade**
 - [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Na Reis desde 17/12/2026, testada em produção (v0.6.0).
 - [x] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site (`exemplo/public/_headers`). Na Reis desde a v0.7.0.
-- [x] Impedir HTML, scripts e ligações `javascript:` no corpo dos `.md`: passam a texto na build e o painel recusa-os ao guardar. No pacote desde a v0.8.0; na Reis, falta atualizar a versão e pôr o aviso (`temHtml`) no formulário dos Imóveis.
+- [x] Impedir HTML, scripts e ligações `javascript:` no corpo dos `.md`: passam a texto na build e o painel recusa-os ao guardar. Na Reis desde a v0.8.0, também no formulário dos Imóveis.
 - [ ] Voltar a pedir as chaves do Access quando o `kid` for desconhecido. Hoje uma chave nova pode ser recusada durante uma hora.
 - [ ] Testes automáticos do login, das rotas e dos caminhos, a correr em cada versão.
 - [ ] Atualizar as dependências com alertas no `npm audit`.
