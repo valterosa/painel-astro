@@ -373,7 +373,7 @@ Para testar em `astro dev`: `curl "http://localhost:4321/cdn-cgi/mf/scheduled?cr
 ## Desenvolver o pacote
 
 ```bash
-npm install && npm test                    # testes da proteção dos .md
+npm install && npm test                    # testes da proteção dos .md e do login
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
 
