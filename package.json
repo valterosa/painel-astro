@@ -49,6 +49,7 @@
     "@astrojs/cloudflare": ">=14.0.0"
   },
   "scripts": {
+    "test": "node --test testes/*.test.mjs",
     "exemplo:dev": "npm --prefix exemplo run dev",
     "exemplo:build": "npm --prefix exemplo run build"
   }

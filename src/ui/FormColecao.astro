@@ -179,10 +179,11 @@ const dia = (valor: string) => valor.slice(0, 10);
       }
       {
         corpo !== null && (
-          <div class="campo c12">
+          <div class={`campo c12 ${erros.__corpo ? 'com-erro' : ''}`.trim()}>
             <label for="__corpo">{texto(colecao.pistas.corpo?.rotulo) ?? t('col.texto')}</label>
             <textarea id="__corpo" name="__corpo" class="alto">{corpo}</textarea>
             <p class="ajuda">{texto(colecao.pistas.corpo?.ajuda) ?? t('col.textoAjuda')}</p>
+            {erros.__corpo && <span class="erro">{erros.__corpo}</span>}
           </div>
         )
       }

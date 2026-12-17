@@ -11,13 +11,15 @@
  *  - declara as variáveis PAINEL_* (segredos do Worker) no astro:env;
  *  - passa a configuração às rotas pelo módulo virtual `virtual:painel/config`;
  *  - em `astro dev`, liga a ponte que deixa o painel gravar nos ficheiros do projeto (modo local);
- *  - antes de cada build, verifica os textos das páginas (ver scripts/verificar-textos.mjs).
+ *  - antes de cada build, verifica os textos das páginas (ver scripts/verificar-textos.mjs);
+ *  - impede que o HTML escrito nos .md de conteúdo chegue às páginas (ver src/markdown-seguro.js).
  */
 import { envField } from 'astro/config';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { definirPainel } from './config.js';
+import { protegerMarkdown } from './src/markdown-seguro.js';
 import { ligarPonteLocal } from './src/ponte-local.js';
 import { verificarTextos } from './scripts/verificar-textos.mjs';
 
@@ -38,8 +40,11 @@ export default function painel(entrada) {
   return {
     name: 'painel-astro',
     hooks: {
-      'astro:config:setup': ({ updateConfig, injectRoute, addMiddleware, config: astro }) => {
+      'astro:config:setup': ({ updateConfig, injectRoute, addMiddleware, config: astro, logger }) => {
         raiz = fileURLToPath(astro.root);
+        if (!protegerMarkdown(astro.markdown.processor, raiz, config.armazem.pastas)) {
+          logger.warn(`O processador de Markdown "${astro.markdown.processor?.name}" não é conhecido: o HTML escrito nos .md vai passar para as páginas.`);
+        }
         const segredo = () => envField.string({ context: 'server', access: 'secret', optional: true });
         updateConfig({
           env: {

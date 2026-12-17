@@ -216,6 +216,7 @@ Cada coleção do `content.config.ts` aparece no painel em `/painel/c/<coleção
 - Ficheiros em subpastas (ex.: `perguntas/pt/01.md`) aparecem agrupados. Uma entrada nova pede a subpasta.
 - Uma entrada nova recebe o número seguinte (`07.yaml`) se os ficheiros forem numerados. Caso contrário, o nome vem do título. Depois o nome do ficheiro nunca muda.
 - Apagar só aparece com `apagar: true`.
+- O texto de um `.md` não aceita HTML (ver [HTML nos ficheiros .md](#html-nos-ficheiros-md)).
 
 O que o esquema não diz vai em **pistas** na `painel.config.ts`. Tudo é opcional:
 
@@ -295,6 +296,17 @@ A pré-visualização das páginas (`/painel/previsualizar/…`) tem uma políti
 
 **No site**, copie [exemplo/public/_headers](exemplo/public/_headers) para `public/_headers`. Vale para as páginas e ficheiros estáticos, não para o que corre no Worker. Mantenha `SAMEORIGIN` e `frame-ancestors 'self'`: com `DENY` ou `'none'`, o editor de textos deixa de abrir. Se um formulário do site enviar para outro domínio, acrescente-o a `form-action`. O modelo não limita os scripts do site, porque isso depende do que cada site usa.
 
+## HTML nos ficheiros .md
+
+O Astro põe na página o HTML que estiver escrito num `.md`, incluindo `<script>`. O pacote impede-o nos ficheiros de `armazem.pastas` (por omissão `src/content/` e `src/assets/`), sem configurar nada:
+
+- **Na build e em `astro dev`:** o HTML aparece como texto (`<b>` fica à vista) e os comentários desaparecem. As ligações e imagens só podem ter endereços relativos, `http(s)`, `mailto`, `tel` ou `sms`; as outras, como `javascript:`, ficam sem destino. Vale também para ficheiros alterados diretamente no GitHub.
+- **Ao guardar numa coleção:** o painel recusa o texto e explica porquê. Se o ficheiro já tinha HTML, os outros campos continuam a poder ser guardados.
+
+Os `.md` fora dessas pastas e o HTML criado por plugins de Markdown do site não mudam. Funciona com o processador por omissão do Astro (Sätteri) e com o `unified()`; com outro, a build avisa que não há proteção. Os `.mdx` não se editam no painel e não são abrangidos.
+
+Numa secção própria que grave `.md`, use `temHtml(texto)` de `painel-astro/nucleo` para avisar quem escreve. A proteção da build vale na mesma.
+
 ## Mensagens
 
 ```ts
@@ -361,6 +373,7 @@ Para testar em `astro dev`: `curl "http://localhost:4321/cdn-cgi/mf/scheduled?cr
 ## Desenvolver o pacote
 
 ```bash
+npm install && npm test                    # testes da proteção dos .md
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
 

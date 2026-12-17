@@ -7,6 +7,7 @@
 export * from './armazem';
 export * from './conteudo';
 export * from './formulario';
+export * from './markdown';
 export * from './pagina';
 export * from './datas';
 export * from './imagens';

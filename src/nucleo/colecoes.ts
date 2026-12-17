@@ -5,6 +5,7 @@ import { aplicar, objeto, OPCOES_YAML, relativo, resolver, separar, slugificar, 
 import { config, esquemas, SUFIXOS } from './config';
 import { campoTexto, type Erros } from './formulario';
 import { EXTENSAO, formatoImagem, MAX_BYTES_IMAGEM } from './imagens';
+import { temHtml } from './markdown';
 import { rotulo, t, type LinguaPainel } from '../i18n';
 
 /*
@@ -430,6 +431,8 @@ export function lerFormulario(
     }
   }
   const corpo = opcoes.temCorpo ? campoTexto(f, '__corpo') : null;
+  // Um texto que já estava assim no ficheiro não impede de guardar os outros campos.
+  if (corpo !== null && corpo !== opcoes.atual?.corpo.trim() && temHtml(corpo)) erros.__corpo = t(lingua, 'col.erro.html');
   return { valores: v, corpo, imagens, erros };
 }
 
