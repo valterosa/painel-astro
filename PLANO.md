@@ -178,7 +178,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 - [x] Impedir HTML, scripts e ligações `javascript:` no corpo dos `.md`: passam a texto na build e o painel recusa-os ao guardar. Na Reis desde a v0.8.0, também no formulário dos Imóveis.
 - [x] Voltar a pedir as chaves do Access quando o `kid` for desconhecido, no máximo uma vez por minuto. Antes, uma chave nova podia ser recusada durante uma hora. Na Reis desde a v0.8.1.
 - [x] Testes automáticos do login, das rotas e dos caminhos (`npm test`), e do login no runtime da Cloudflare (`npm run test:worker`). Correm no GitHub Actions em cada push e em cada versão.
-- [ ] Atualizar as dependências com alertas no `npm audit`.
+- [x] Atualizar as dependências com alertas no `npm audit`: os 4 altos (`ws`) estão resolvidos no pacote e no exemplo; falta atualizar a Reis. Ficam 5 moderados do `css-what`, que vem do `svgo` do Astro e ainda não tem correção compatível. Só corre na build e os sites não usam essa otimização de SVG. Rever quando sair um `svgo` novo.
 
 **Pronto quando:** os testes passam; gravar ou publicar fora das pastas de conteúdo dá erro; uma mensagem fora do prazo desaparece sem ninguém abrir o painel; e `/painel` continua a pedir login depois de o resto da Reis ficar público.
 
@@ -248,6 +248,7 @@ Menu de navegação editável (cabeçalho e rodapé), biblioteca de média, vari
 - **Não partir sites em produção:** cada mudança entra num ramo, é testada em modo local e na pré-visualização da Cloudflare, e só depois vai para `main`.
 - **Uma falha no pacote afeta todos os sites.** É preciso saber que versão cada um tem (Notion → Sites) e conseguir atualizar todos depressa.
 - **Segredos:** nada de tokens no repo; o cliente nunca vê tokens.
+- **Adaptador 15 da Cloudflare:** troca o `wrangler.jsonc` por `cloudflare.config.ts` e o `wrangler` pelo `cf`. O pacote fica no 14 até ser adaptado e testado.
 - **npm 12:** bloqueia pacotes instalados a partir do GitHub. É preciso `--allow-git=root` na instalação, também no build da Cloudflare.
 - **Desempenho do site público:** os blocos não podem trazer JS do painel para o site.
 - **Simplicidade para o cliente:** poucos campos e nomes claros. É isto que separa o painel do Webflow.
