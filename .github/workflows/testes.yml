@@ -1,0 +1,28 @@
+name: Testes
+
+# Em cada push, em cada versão (tag) e nos pull requests.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm ci --prefix exemplo
+      - run: npm run exemplo:build
+      - run: npm run test:worker

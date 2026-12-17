@@ -76,7 +76,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 - O corpo de um `.md` edita-se numa caixa de texto simples, sem formatação.
 - Nas coleções, objetos e listas de objetos não se editam no formulário (ficam como estão no ficheiro).
 - Os blocos não têm variantes nem campos de vídeo ou de ficheiro.
-- Só a proteção do HTML nos `.md` e a verificação do token do Access têm testes automáticos (`npm test`).
+- As páginas `.astro` do painel (listas, formulários e editores) não têm testes automáticos, só a verificação de que pedem login.
 
 ## 4. Arquitetura
 
@@ -177,7 +177,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 - [x] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site (`exemplo/public/_headers`). Na Reis desde a v0.7.0.
 - [x] Impedir HTML, scripts e ligações `javascript:` no corpo dos `.md`: passam a texto na build e o painel recusa-os ao guardar. Na Reis desde a v0.8.0, também no formulário dos Imóveis.
 - [x] Voltar a pedir as chaves do Access quando o `kid` for desconhecido, no máximo uma vez por minuto. Antes, uma chave nova podia ser recusada durante uma hora. Na Reis desde a v0.8.1.
-- [ ] Testes automáticos do login, das rotas e dos caminhos, a correr em cada versão. A verificação do token do Access já tem; faltam a lista de emails, o middleware, as rotas e os caminhos.
+- [x] Testes automáticos do login, das rotas e dos caminhos (`npm test`), e do login no runtime da Cloudflare (`npm run test:worker`). Correm no GitHub Actions em cada push e em cada versão.
 - [ ] Atualizar as dependências com alertas no `npm audit`.
 
 **Pronto quando:** os testes passam; gravar ou publicar fora das pastas de conteúdo dá erro; uma mensagem fora do prazo desaparece sem ninguém abrir o painel; e `/painel` continua a pedir login depois de o resto da Reis ficar público.
@@ -279,6 +279,7 @@ painel-astro/
     i18n/                 # textos da interface (PT/EN)
     ponte-local.js        # gravação nos ficheiros em `astro dev`
   scripts/verificar-textos.mjs
+  testes/                 # npm test; testes/worker corre o exemplo/ no runtime da Cloudflare
   exemplo/                # site mínimo para testar o pacote
 ```
 

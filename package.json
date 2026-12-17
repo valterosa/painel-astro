@@ -50,6 +50,7 @@
   },
   "scripts": {
     "test": "node --test testes/*.test.mjs",
+    "test:worker": "node --test testes/worker/*.test.mjs",
     "exemplo:dev": "npm --prefix exemplo run dev",
     "exemplo:build": "npm --prefix exemplo run build"
   }

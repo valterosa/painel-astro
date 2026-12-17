@@ -373,13 +373,16 @@ Para testar em `astro dev`: `curl "http://localhost:4321/cdn-cgi/mf/scheduled?cr
 ## Desenvolver o pacote
 
 ```bash
-npm install && npm test                    # testes da proteção dos .md e do login
+npm install && npm test                    # login, middleware, rotas, caminhos e proteção dos .md
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
+
+Os testes carregam o código do pacote no Node, com o Access e o GitHub simulados (`testes/ajuda/`). Há ainda um teste com o site de exemplo a correr no runtime da Cloudflare, que confirma que nenhuma forma de escrever o endereço passa ao lado do login: `npm run exemplo:build && npm run test:worker`. O GitHub Actions corre tudo em cada push e em cada tag (`.github/workflows/testes.yml`). Os testes precisam do Node 24.
 
 O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos e um formulário de contacto, com a caixa de mensagens numa base D1 local. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
 
 **Versões:** cada site fixa uma tag (`#v0.1.0`). Para publicar uma versão nova:
 1. muda-se `version` no `package.json`;
 2. `git tag vX.Y.Z && git push --tags`;
-3. em cada site, atualiza-se a tag.
+3. confirma-se que os testes da tag passaram no GitHub Actions;
+4. em cada site, atualiza-se a tag.
