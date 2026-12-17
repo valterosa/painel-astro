@@ -1,4 +1,5 @@
 import { dentroDasPastas, limparCaminho } from './caminhos.js';
+import { API, CABECALHOS, type Credencial } from './credenciais';
 import { ErroArmazem, type Alteracao, type Armazem, type Ficheiro } from './tipos';
 
 /*
@@ -10,10 +11,8 @@ import { ErroArmazem, type Alteracao, type Armazem, type Ficheiro } from './tipo
  * Assim, o histórico do GitHub guarda todas as versões e qualquer publicação pode ser revertida.
  */
 
-const API = 'https://api.github.com';
-
 interface Configuracao {
-  readonly token: string;
+  readonly credencial: Credencial; // GitHub App ou token fine-grained
   readonly repositorio: string; // "conta/nome"
   readonly ramo: string; // ramo publicado, normalmente "main"
   readonly rascunho: string; // ramo do rascunho, normalmente "painel-rascunho"
@@ -28,23 +27,23 @@ export function armazemGithub(cfg: Configuracao): Armazem {
   if (!dono || !nome) throw new ErroArmazem('PAINEL_GITHUB_REPO deve ter o formato conta/repositorio');
 
   async function gh(caminho: string, pedido: Pedido = {}): Promise<Response> {
-    const resposta = await fetch(API + caminho, {
-      method: pedido.method ?? 'GET',
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        Accept: pedido.accept ?? 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'painel-astro',
-        ...(pedido.body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      },
-      body: pedido.body === undefined ? undefined : JSON.stringify(pedido.body),
-    });
-    if (resposta.status === 401) {
-      throw new ErroArmazem('O GitHub não aceitou o token do painel: está incompleto, foi revogado ou expirou. Crie um novo e volte a guardar PAINEL_GITHUB_TOKEN.');
-    }
-    if (resposta.status === 403) {
-      throw new ErroArmazem('O token do painel não tem permissão para este repositório. Dê-lhe acesso ao repositório com "Contents: Read and write".');
-    }
+    const enviar = (token: string) =>
+      fetch(API + caminho, {
+        method: pedido.method ?? 'GET',
+        headers: {
+          ...CABECALHOS,
+          Authorization: `Bearer ${token}`,
+          ...(pedido.accept ? { Accept: pedido.accept } : {}),
+          ...(pedido.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: pedido.body === undefined ? undefined : JSON.stringify(pedido.body),
+      });
+    const token = await cfg.credencial.token();
+    let resposta = await enviar(token);
+    // Um token de App guardado pode ter sido revogado antes da hora (ex.: App reinstalada): pede outro, uma vez.
+    if (resposta.status === 401 && cfg.credencial.esquecer(token)) resposta = await enviar(await cfg.credencial.token());
+    if (resposta.status === 401) throw new ErroArmazem(cfg.credencial.recusado);
+    if (resposta.status === 403) throw new ErroArmazem(cfg.credencial.semPermissao);
     return resposta;
   }
 
@@ -69,8 +68,8 @@ export function armazemGithub(cfg: Configuracao): Armazem {
     const atual = await shaDoRamo(RAMO_RASCUNHO);
     if (atual) return atual;
     const base = await shaDoRamo(cfg.ramo);
-    // Um token sem acesso ao repositório recebe 404, como se o repositório não existisse.
-    if (!base) throw new ErroArmazem(`Não foi possível ler o ramo ${cfg.ramo} de ${cfg.repositorio}. Confirme que o token do painel tem acesso a este repositório.`);
+    // Uma credencial sem acesso ao repositório recebe 404, como se o repositório não existisse.
+    if (!base) throw new ErroArmazem(`Não foi possível ler o ramo ${cfg.ramo} de ${cfg.repositorio}. Confirme que o ramo existe e que o painel tem acesso a este repositório.`);
     const criar = await gh(`${repo}/git/refs`, { method: 'POST', body: { ref: `refs/heads/${RAMO_RASCUNHO}`, sha: base } });
     // 422 = já existe: outro pedido (ou outra leitura desta mesma página) criou-o entretanto.
     if (criar.status === 422) return (await shaDoRamo(RAMO_RASCUNHO)) ?? base;

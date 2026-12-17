@@ -57,8 +57,10 @@ Todas as opções estão em [config.d.ts](config.d.ts). A configuração é só 
 
 | Nome | Valor |
 |---|---|
-| `PAINEL_GITHUB_TOKEN` | token fine-grained, só o repositório do site, "Contents: Read and write" |
 | `PAINEL_GITHUB_REPO` | `conta/repositorio` |
+| `PAINEL_GITHUB_APP_ID` | o App ID (ou Client ID) da GitHub App |
+| `PAINEL_GITHUB_APP_CHAVE` | a chave privada da App: o conteúdo completo do ficheiro `.pem` |
+| `PAINEL_GITHUB_TOKEN` | alternativa à App: token fine-grained, só o repositório do site, "Contents: Read and write" |
 | `PAINEL_GITHUB_RAMO` | `main` (opcional) |
 | `PAINEL_ACCESS_EQUIPA` | `<equipa>.cloudflareaccess.com` |
 | `PAINEL_ACCESS_AUD` | a AUD tag da aplicação do Access |
@@ -66,6 +68,30 @@ Todas as opções estão em [config.d.ts](config.d.ts). A configuração é só 
 | `PAINEL_TURNSTILE_SEGREDO` | o segredo do Turnstile, obrigatório com `mensagens.turnstile` na config |
 
 Sem estas variáveis, o painel só abre em `astro dev`, no próprio computador.
+
+### GitHub App
+
+Com a App, o painel pede ao GitHub um token que dura uma hora, só para o repositório do site e só para conteúdos. Não há um token para renovar à mão. A chave privada não expira: quem a tiver pode pedir tokens, por isso fica só no Worker.
+
+1. No GitHub, na conta dona do repositório: **Settings → Developer settings → GitHub Apps → New GitHub App**. Desligue **Webhook → Active** e, em **Repository permissions**, escolha só **Contents: Read and write**. Em "Where can this GitHub App be installed?", deixe **Only on this account**.
+2. Copie o **App ID** e carregue em **Generate a private key**: o GitHub descarrega um ficheiro `.pem`.
+3. Em **Install App**, instale-a com **Only select repositories** e escolha só o repositório do site.
+4. Na pasta do site, guarde os dois segredos no Worker:
+
+```bash
+npx wrangler secret put PAINEL_GITHUB_APP_ID
+```
+
+```bash
+npx wrangler secret put PAINEL_GITHUB_APP_CHAVE < caminho/da/chave.pem
+```
+
+Entre um comando e o outro o painel dá erro, porque a App está incompleta. O site público não é afetado.
+
+5. Abra o painel, guarde e publique uma alteração. Confirme que a Cloudflare reconstruiu o site.
+6. Só depois, apague `PAINEL_GITHUB_TOKEN` do Worker, revogue o token no GitHub e apague o ficheiro `.pem` do computador.
+
+Com a App e o token configurados ao mesmo tempo, usa-se a App. Se o ramo do site tiver regras de proteção, a App tem de poder escrever nele. Use uma App por cliente, para que uma chave só abra o site desse cliente. Para trocar a chave, gere outra na App, guarde-a no Worker e apague a antiga.
 
 ## Textos das páginas
 

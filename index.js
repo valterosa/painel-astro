@@ -44,6 +44,8 @@ export default function painel(entrada) {
         updateConfig({
           env: {
             schema: {
+              PAINEL_GITHUB_APP_ID: segredo(),
+              PAINEL_GITHUB_APP_CHAVE: segredo(),
               PAINEL_GITHUB_TOKEN: segredo(),
               PAINEL_GITHUB_REPO: segredo(),
               PAINEL_GITHUB_RAMO: segredo(),

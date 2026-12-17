@@ -117,7 +117,7 @@ export default definirPainel({
 });
 ```
 
-O token do GitHub, o AUD do Access e a lista de emails são segredos do Worker. Lista completa no README.
+A chave da GitHub App, o AUD do Access e a lista de emails são segredos do Worker. Lista completa no README.
 
 ### 4.3 Formulários automáticos
 
@@ -173,7 +173,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 - [x] Receção de formulários no pacote (`painel-astro/formularios`): Turnstile, validação, limites de tamanho e de pedidos. Falta a Reis passar a usá-la.
 
 **Média e baixa prioridade**
-- [ ] Trocar o token do GitHub por uma GitHub App com tokens de curta duração.
+- [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Falta criar a App e ligá-la na Reis, com a próxima versão do pacote.
 - [ ] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site.
 - [ ] Impedir HTML escrito à mão no corpo dos `.md`, porque o Astro deixa-o passar para a página.
 - [ ] Voltar a pedir as chaves do Access quando o `kid` for desconhecido. Hoje uma chave nova pode ser recusada durante uma hora.
@@ -230,7 +230,7 @@ Menu de navegação editável (cabeçalho e rodapé), biblioteca de média, vari
 **Antes de abrir ao público**
 - [ ] `/painel` protegido pelo Access no domínio final e em `workers.dev`.
 - [ ] URLs de pré-visualização desligados ou atrás do Access.
-- [ ] Token do GitHub só com acesso a este repositório.
+- [ ] GitHub App do cliente instalada só neste repositório, e o token antigo revogado.
 - [ ] 2FA ou passkey no GitHub, na Cloudflare, no email e no registo do domínio.
 - [ ] Formulários testados, com política de privacidade e prazo de conservação certos.
 - [ ] Publicar e reverter testados uma vez em produção.
