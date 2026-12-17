@@ -1,0 +1,54 @@
+---
+/*
+ * O estado de um item (publicado, novo, alterado, apagado) e, com `acoes`, os botões para o publicar
+ * ou descartar sozinho. Também serve para as secções próprias do site:
+ *
+ *   const itens = await itensSeguros(armazem, estado, lingua);
+ *   <EstadoItem estado={estado} item={itens.find((i) => i.caminho === 'src/content/imoveis/casa-t1.md')} acoes />
+ *
+ * Em modo local não há rascunho e não aparece nada.
+ */
+import type { Estado } from '../nucleo/armazem';
+import type { Item } from '../nucleo/itens';
+import { ehAdmin, interfacePainel } from '../nucleo/config';
+
+interface Props {
+  estado: Estado | null;
+  /** O item, se estiver por publicar; undefined = publicado. */
+  item: Item | undefined;
+  acoes?: boolean;
+}
+
+const { estado, item, acoes = false } = Astro.props;
+const { t } = interfacePainel(Astro.locals);
+const pode = !!item && acoes && (!item.soAdmin || ehAdmin(Astro.locals));
+const voltar = Astro.url.pathname;
+const nome = item?.nome ?? '';
+const cor = item ? { novo: 'etq-verde', alterado: 'etq-ouro', apagado: 'etq-vermelho' }[item.tipo] : '';
+---
+
+{
+  estado?.modo === 'github' && (
+    <span class="estado-item">
+      <span class={`etq ${cor}`}>{item ? t(`alt.${item.tipo}`) : t('alt.publicado')}</span>
+      {pode && (
+        <>
+          <form method="post" action="/painel/publicar" data-publicar data-confirmar={t(item.tipo === 'apagado' ? 'alt.apagarConfirmar' : 'alt.publicarConfirmar', { nome })}>
+            <input type="hidden" name="item" value={item.caminho} />
+            <input type="hidden" name="voltar" value={voltar} />
+            <button class="btn btn-pequeno btn-ouro" type="submit">{t('alt.publicar')}</button>
+          </form>
+          <form
+            method="post"
+            action="/painel/descartar"
+            data-confirmar={t(item.tipo === 'novo' ? 'alt.descartarNovoConfirmar' : item.tipo === 'apagado' ? 'alt.reporConfirmar' : 'alt.descartarConfirmar', { nome })}
+          >
+            <input type="hidden" name="item" value={item.caminho} />
+            <input type="hidden" name="voltar" value={voltar} />
+            <button class="btn btn-pequeno btn-texto" type="submit">{t(item.tipo === 'apagado' ? 'alt.repor' : 'alt.descartar')}</button>
+          </form>
+        </>
+      )}
+    </span>
+  )
+}

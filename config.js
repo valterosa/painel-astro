@@ -64,6 +64,7 @@ export function definirPainel(entrada) {
   }
 
   const colecoes = lerColecoes(entrada.colecoes, erro);
+  const itens = lerItens(entrada.itens, erro);
 
   // Páginas feitas de blocos (painel → Páginas). Os caminhos são relativos à raiz do site.
   const paginas = entrada.paginas
@@ -126,11 +127,31 @@ export function definirPainel(entrada) {
     mensagens,
     paginas,
     colecoes,
+    itens,
     armazem: {
       rascunho: entrada.armazem?.rascunho ?? 'painel-rascunho',
       pastas: entrada.armazem?.pastas ?? ['src/content/', 'src/assets/'],
     },
   };
+}
+
+/* ---------- itens das secções próprias do site ---------- */
+
+const PASTA = /^src\/[^.]+[^/]$/;
+
+/** Que ficheiros formam um item, por pasta. Ver config.d.ts. */
+function lerItens(entrada, erro) {
+  for (const [pasta, i] of Object.entries(entrada ?? {})) {
+    const onde = `itens["${pasta}"]`;
+    const pastaValida = (p) => typeof p === 'string' && PASTA.test(p);
+    if (!pastaValida(pasta)) erro(`${onde}: a pasta tem de começar por src/ (sem / no fim)`);
+    if (!i || typeof i !== 'object') erro(`${onde} tem de ser um objeto`);
+    if (i.url !== undefined && !/^\/painel\/.*\{id\}/.test(i.url)) erro(`${onde}.url tem de ser um endereço do painel com {id} (ex.: "/painel/imoveis/{id}")`);
+    if (i.relacionados !== undefined && !Array.isArray(i.relacionados)) erro(`${onde}.relacionados é uma lista de { pasta, campo }`);
+    for (const r of i.relacionados ?? []) if (!pastaValida(r?.pasta) || !r.campo) erro(`${onde}.relacionados: cada um é { pasta: "src/…", campo }`);
+    for (const [campo, p] of Object.entries(i.referencias ?? {})) if (!pastaValida(p)) erro(`${onde}.referencias.${campo} tem de ser uma pasta de src/`);
+  }
+  return entrada ?? {};
 }
 
 /* ---------- coleções (formulários automáticos) ---------- */
@@ -147,7 +168,7 @@ function lerColecoes(entrada, erro) {
     if (!c || typeof c !== 'object') erro(`${onde} tem de ser um objeto`);
     if (c.caminho !== undefined) {
       if (!/^\/painel\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(c.caminho)) erro(`${onde}.caminho tem de ser um endereço /painel/… (letras minúsculas, algarismos e -)`);
-      if (/^\/painel\/(c|textos|mensagens|publicar|descartar|ficheiro|lingua|api)(\/|$)/.test(c.caminho)) erro(`${onde}.caminho "${c.caminho}" já é usado pelo painel`);
+      if (/^\/painel\/(c|textos|mensagens|publicar|descartar|alteracoes|historico|reverter|ficheiro|lingua|api)(\/|$)/.test(c.caminho)) erro(`${onde}.caminho "${c.caminho}" já é usado pelo painel`);
       if (caminhos.has(c.caminho)) erro(`${onde}.caminho "${c.caminho}" repetido`);
       caminhos.add(c.caminho);
     }
@@ -155,6 +176,7 @@ function lerColecoes(entrada, erro) {
     if (c.unico !== undefined && !/^[a-z0-9-]+$/.test(c.unico)) erro(`${onde}.unico é o nome do ficheiro sem extensão (ex.: "site")`);
     if (c.verNoSite !== undefined && !c.verNoSite.startsWith('/')) erro(`${onde}.verNoSite tem de começar por / (ex.: "/equipa/{id}")`);
     if (c.resumo !== undefined && !Array.isArray(c.resumo)) erro(`${onde}.resumo é uma lista de campos`);
+    if (c.soAdmin !== undefined && typeof c.soAdmin !== 'boolean') erro(`${onde}.soAdmin é true ou false`);
     const campos = {};
     for (const [campo, p] of Object.entries(c.campos ?? {})) {
       const ondeCampo = `${onde}.campos.${campo}`;
@@ -170,6 +192,7 @@ function lerColecoes(entrada, erro) {
       if (p.pasta !== undefined && !/^src\/[^.]+[^/]$/.test(p.pasta)) erro(`${ondeCampo}.pasta tem de começar por src/ (sem / no fim)`);
       if (p.limpar !== undefined && !['espacos', 'minusculas'].includes(p.limpar)) erro(`${ondeCampo}.limpar é "espacos" ou "minusculas"`);
       if (p.largura !== undefined && !['meia', 'inteira'].includes(p.largura)) erro(`${ondeCampo}.largura é "meia" ou "inteira"`);
+      if (p.soAdmin !== undefined && typeof p.soAdmin !== 'boolean') erro(`${ondeCampo}.soAdmin é true ou false`);
       if (p.seVazio !== undefined && !p.seVazio.campo) erro(`${ondeCampo}.seVazio precisa de { campo }`);
       campos[campo] = p;
     }

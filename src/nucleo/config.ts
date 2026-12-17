@@ -18,5 +18,10 @@ export function interfacePainel(locals: App.Locals) {
   return { lingua, t: tradutor(lingua) };
 }
 
+/** Quem entrou é administrador? Sem sessão do painel, não. */
+export function ehAdmin(locals: App.Locals): boolean {
+  return locals.painel?.papel === 'administrador';
+}
+
 /** Sufixos das línguas do conteúdo que não são a principal: ['_en', '_es', '_fr']. */
 export const SUFIXOS = config.linguas.conteudo.filter((l) => l !== config.linguas.principal).map((l) => `_${l}`);

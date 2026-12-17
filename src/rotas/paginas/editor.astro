@@ -5,8 +5,10 @@
  * inteira para /painel/api/paginas, que a valida e grava num só commit.
  */
 import Painel from '../../ui/Painel.astro';
+import EstadoItem from '../../ui/EstadoItem.astro';
 import { obterArmazem } from '../../nucleo/armazem';
 import { config, interfacePainel } from '../../nucleo/config';
+import { itensSeguros } from '../../nucleo/itens';
 import { avisoDoUrl, estadoSeguro } from '../../nucleo/pagina';
 import { DEFS, ficheiroPagina, lerPagina, lerPaginas } from '../../nucleo/paginas';
 import { nomeLingua, rotulo, type Rotulo } from '../../i18n';
@@ -19,6 +21,8 @@ const armazem = obterArmazem(Astro.url);
 const id = String(Astro.params.id ?? '');
 const [pagina, paginas, estado] = await Promise.all([lerPagina(armazem, id), lerPaginas(armazem), estadoSeguro(armazem)]);
 if (!pagina) return new Response(t('pag.naoEncontrada'), { status: 404 });
+
+const item = (await itensSeguros(armazem, estado, linguaPainel)).find((i) => i.caminho === pagina.ficheiro);
 
 const r = (x: Rotulo | undefined) => (x === undefined ? '' : rotulo(x, linguaPainel));
 const ICONES = ['arrastar', 'cadeado', 'cima', 'baixo', 'olho', 'oculto', 'copiar', 'apagar', 'mais', 'fechar', 'imagem'];
@@ -110,6 +114,7 @@ const nome = String(pagina.dados._nome ?? id);
       </div>
       <a class="btn btn-texto btn-pequeno" data-pg-rascunho href={`/painel/previsualizar/${id}?lingua=${lingua}`} target="_blank" rel="noopener">{t('pag.verRascunho')}</a>
       <div class="ed-direita">
+        <EstadoItem estado={estado} item={item} acoes />
         <span class="ed-estado" data-pg-estado aria-live="polite"></span>
         <button type="button" class="btn btn-ouro" data-pg-guardar disabled>{t('pag.guardar')}</button>
       </div>

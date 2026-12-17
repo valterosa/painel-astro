@@ -1,6 +1,7 @@
 ---
 /* Editar uma entrada de uma coleção, criar uma nova (…/novo) ou apagá-la (se a config deixar). */
 import Painel from '../../ui/Painel.astro';
+import EstadoItem from '../../ui/EstadoItem.astro';
 import FormColecao from '../../ui/FormColecao.astro';
 import { ErroArmazem, obterArmazem } from '../../nucleo/armazem';
 import {
@@ -15,6 +16,7 @@ import {
   idValido,
   lerColecao,
   lerFormulario,
+  paraPapel,
   pastaDe,
   rotuloColecao,
   urlEntrada,
@@ -22,7 +24,8 @@ import {
   valorResumo,
   valoresIniciais,
 } from '../../nucleo/colecoes';
-import { interfacePainel } from '../../nucleo/config';
+import { ehAdmin, interfacePainel } from '../../nucleo/config';
+import { itensSeguros } from '../../nucleo/itens';
 import type { Dados } from '../../nucleo/conteudo';
 import type { Erros } from '../../nucleo/formulario';
 import { avisoDoUrl, comAviso, estadoSeguro } from '../../nucleo/pagina';
@@ -34,6 +37,8 @@ const base = colecaoDoPedido(Astro.params, Astro.url);
 const { lingua, t } = interfacePainel(Astro.locals);
 const naoEncontrada = () => new Response(t('col.naoEncontrada'), { status: 404 });
 if (!base) return naoEncontrada();
+const admin = ehAdmin(Astro.locals);
+if (base.pistas.soAdmin && !admin) return new Response(t('papel.soAdmin'), { status: 403 });
 
 const id = idDoUrl(Astro.params.id ?? base.unico ?? '');
 if (!id) return Astro.redirect(base.caminho, 302);
@@ -42,7 +47,8 @@ if (!novo && !idValido(id)) return naoEncontrada();
 if (base.unico && id !== base.unico) return naoEncontrada();
 
 const armazem = obterArmazem(Astro.url);
-const { colecao, entradas } = await lerColecao(armazem, base);
+const { colecao: completa, entradas } = await lerColecao(armazem, base);
+const colecao = paraPapel(completa, admin, novo);
 const atual = novo ? null : (entradas.find((e) => e.id === id) ?? null);
 if (!novo && !atual) return naoEncontrada();
 
@@ -80,7 +86,7 @@ if (Astro.request.method === 'POST') {
   try {
     if (form.get('__acao') === 'apagar') {
       if (!colecao.apagar || !atual) return new Response(null, { status: 403 });
-      await armazem.gravar(alteracoesApagar(colecao, atual), `${nomeColecao}: apagar ${id}`, autor);
+      await armazem.gravar(alteracoesApagar(completa, atual), `${nomeColecao}: apagar ${id}`, autor);
       return Astro.redirect(comAviso(colecao.caminho, 'entrada-apagada'), 303);
     }
     const r = lerFormulario(colecao, form, lingua, { atual, opcoesReferencias: Object.fromEntries(Object.entries(referencias).map(([k, v]) => [k, v.map((o) => o.id)])), temCorpo });
@@ -104,6 +110,7 @@ if (Astro.request.method === 'POST') {
 }
 
 const estado = await estadoSeguro(armazem);
+const itens = atual ? await itensSeguros(armazem, estado, lingua) : [];
 const imagens = Object.fromEntries(colecao.campos.filter((c) => c.tipo === 'imagem').map((c) => [c.nome, atual ? caminhoImagem(atual, c.nome) : '']));
 const nomeEntrada = atual && colecao.titulo ? valorResumo(colecao, atual, colecao.titulo) : '';
 const titulo = colecao.unico
@@ -123,13 +130,16 @@ const noSite = novo ? null : urlNoSite(colecao, id);
       <h1>{titulo}</h1>
       {colecao.unico && colecao.pistas.descricao && <p>{rotulo(colecao.pistas.descricao, lingua)}</p>}
     </div>
-    {
-      noSite && (
-        <a class="btn" href={noSite} target="_blank" rel="noopener">
-          {t('col.verNoSite')}
-        </a>
-      )
-    }
+    <div class="cabecalho-acoes">
+      {atual && <EstadoItem estado={estado} item={itens.find((i) => i.caminho === atual.caminho)} acoes />}
+      {
+        noSite && (
+          <a class="btn" href={noSite} target="_blank" rel="noopener">
+            {t('col.verNoSite')}
+          </a>
+        )
+      }
+    </div>
   </div>
   <FormColecao
     colecao={colecao}

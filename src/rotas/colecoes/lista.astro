@@ -4,9 +4,12 @@
  * (`unico`) abre logo o formulário.
  */
 import Painel from '../../ui/Painel.astro';
+import EstadoItem from '../../ui/EstadoItem.astro';
+import ListaItens from '../../ui/ListaItens.astro';
 import { obterArmazem } from '../../nucleo/armazem';
 import { caminhoImagem, colecaoDoPedido, lerColecao, pastaDe, rotuloColecao, urlEntrada, valorResumo } from '../../nucleo/colecoes';
-import { config, interfacePainel } from '../../nucleo/config';
+import { config, ehAdmin, interfacePainel } from '../../nucleo/config';
+import { itensSeguros } from '../../nucleo/itens';
 import { avisoDoUrl, estadoSeguro, imagemPainel } from '../../nucleo/pagina';
 import { nomeLingua, rotulo } from '../../i18n';
 
@@ -15,10 +18,13 @@ export const prerender = false;
 const base = colecaoDoPedido(Astro.params, Astro.url);
 const { lingua, t } = interfacePainel(Astro.locals);
 if (!base) return new Response(t('col.naoEncontrada'), { status: 404 });
+if (base.pistas.soAdmin && !ehAdmin(Astro.locals)) return new Response(t('papel.soAdmin'), { status: 403 });
 if (base.unico) return Astro.rewrite(`/painel/c/${base.nome}/${base.unico}${Astro.url.search}`);
 
 const armazem = obterArmazem(Astro.url);
 const [{ colecao, entradas }, estado] = await Promise.all([lerColecao(armazem, base), estadoSeguro(armazem)]);
+const itens = (await itensSeguros(armazem, estado, lingua)).filter((i) => i.caminho.startsWith(`${colecao.pasta}/`));
+const apagados = itens.filter((i) => i.tipo === 'apagado');
 const titulo = rotuloColecao(colecao, lingua);
 const resumo = colecao.pistas.resumo ?? [];
 // Subpastas por língua: a principal primeiro, depois pela ordem das línguas do site.
@@ -56,6 +62,7 @@ const textoNovo = colecao.pistas.novo ? rotulo(colecao.pistas.novo, lingua) : t(
                       const valor = valorResumo(colecao, e, campo);
                       return valor && <p>{valor}</p>;
                     })}
+                    <EstadoItem estado={estado} item={itens.find((i) => i.caminho === e.caminho)} />
                   </div>
                 </a>
               );
@@ -63,5 +70,13 @@ const textoNovo = colecao.pistas.novo ? rotulo(colecao.pistas.novo, lingua) : t(
         </div>
       </>
     ))
+  }
+  {
+    apagados.length > 0 && (
+      <>
+        <h2 class="grupo-colecao">{t('alt.apagados')}</h2>
+        <ListaItens estado={estado} itens={apagados} />
+      </>
+    )
   }
 </Painel>

@@ -1,0 +1,57 @@
+---
+/* As últimas publicações feitas no painel. O administrador pode desfazer cada uma. */
+import Painel from '../ui/Painel.astro';
+import { obterArmazem, type Publicacao } from '../nucleo/armazem';
+import { ehAdmin, interfacePainel } from '../nucleo/config';
+import { avisoDoUrl, estadoSeguro } from '../nucleo/pagina';
+import { dataCompleta, dataCurta } from '../nucleo/datas';
+
+export const prerender = false;
+
+const { lingua, t } = interfacePainel(Astro.locals);
+const armazem = obterArmazem(Astro.url);
+const [estado, publicacoes] = await Promise.all([estadoSeguro(armazem), armazem.historico()]);
+const admin = ehAdmin(Astro.locals);
+const titulo = (p: Publicacao) => (p.tipo === 'tudo' ? t('hist.tudo') : p.tipo === 'item' ? p.nome : p.nome ? t('hist.reversao', { nome: p.nome }) : t('hist.reversaoTudo'));
+---
+
+<Painel titulo={t('hist.titulo')} estado={estado} aviso={avisoDoUrl(Astro.url, lingua)}>
+  <div class="cabecalho">
+    <div>
+      <h1>{t('hist.titulo')}</h1>
+      <p>{t('hist.descricao')}</p>
+    </div>
+    <a class="btn" href="/painel/alteracoes">{t('alt.titulo')}</a>
+  </div>
+  {publicacoes.length === 0 && <div class="cartao vazio">{armazem.modo === 'local' ? t('alt.local') : t('hist.vazio')}</div>}
+  <ul class="pg-lista">
+    {
+      publicacoes.map((p) => (
+        <li class="pg-linha">
+          <div class="alt-nome">
+            <strong>{titulo(p)}</strong>
+            <small>
+              {p.data && <time datetime={p.data} title={dataCompleta(p.data, lingua)}>{dataCurta(p.data, new Date(), lingua)}</time>} · {p.autor}
+            </small>
+            {p.ficheiros.length > 0 && (
+              <details>
+                <summary>{p.ficheiros.length === 1 ? t('alt.ficheiro1') : t('alt.ficheiros', { n: p.ficheiros.length })}</summary>
+                <ul>{p.ficheiros.map((f) => <li>{f}</li>)}</ul>
+              </details>
+            )}
+          </div>
+          {p.revertida ? (
+            <span class="etq">{t('hist.revertida')}</span>
+          ) : (
+            admin && (
+              <form method="post" action="/painel/reverter" data-confirmar={t('hist.confirmar')}>
+                <input type="hidden" name="id" value={p.id} />
+                <button class="btn btn-pequeno" type="submit">{t('hist.reverter')}</button>
+              </form>
+            )
+          )}
+        </li>
+      ))
+    }
+  </ul>
+</Painel>

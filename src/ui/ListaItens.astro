@@ -1,0 +1,31 @@
+---
+/* Itens por publicar, um por linha, com os botões para publicar ou descartar cada um. */
+import EstadoItem from './EstadoItem.astro';
+import type { Estado } from '../nucleo/armazem';
+import type { Item } from '../nucleo/itens';
+import { interfacePainel } from '../nucleo/config';
+
+interface Props {
+  estado: Estado | null;
+  itens: readonly Item[];
+}
+
+const { estado, itens } = Astro.props;
+const { t } = interfacePainel(Astro.locals);
+---
+
+<ul class="pg-lista">
+  {
+    itens.map((i) => (
+      <li class="pg-linha">
+        <div class="alt-nome">
+          {i.url ? <a href={i.url}><strong>{i.nome}</strong></a> : <strong>{i.nome}</strong>}
+          <small title={i.ficheiros.join('\n')}>
+            {i.seccao} · {i.ficheiros.length === 1 ? t('alt.ficheiro1') : t('alt.ficheiros', { n: i.ficheiros.length })}
+          </small>
+        </div>
+        <EstadoItem estado={estado} item={i} acoes />
+      </li>
+    ))
+  }
+</ul>

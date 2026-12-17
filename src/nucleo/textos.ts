@@ -3,7 +3,7 @@ import { ErroArmazem } from './armazem';
 import { lerYaml, textoYamlBlocos, type Dados } from './conteudo';
 import { config, ficheirosPaginas } from './config';
 import { blocos as definicoesBlocos } from 'virtual:painel/blocos';
-import { humanizar } from './colecoes';
+import { colecoes, humanizar } from './colecoes';
 import { nomeLingua, rotulo, t, type LinguaPainel } from '../i18n';
 
 /*
@@ -121,8 +121,14 @@ export function limparTexto(valor: string): string {
     .join('\n\n');
 }
 
+/** O mesmo ficheiro pode ser de uma coleção: o que lá é só do administrador também o é aqui. */
+function soAdmin(ficheiro: string, campo: string): boolean {
+  const c = colecoes().find((x) => ficheiro.startsWith(`${x.pasta}/`));
+  return c?.pistas.soAdmin === true || c?.pistas.campos[campoBase(campo)]?.soAdmin === true;
+}
+
 /** Valida e converte as alterações em gravações de ficheiros (uma por ficheiro). */
-export async function alteracoesTextos(armazem: Armazem, pedidos: readonly AlteracaoTexto[], lingua: LinguaPainel = 'pt'): Promise<Alteracao[]> {
+export async function alteracoesTextos(armazem: Armazem, pedidos: readonly AlteracaoTexto[], lingua: LinguaPainel, admin: boolean): Promise<Alteracao[]> {
   opcoes();
   if (pedidos.length === 0) return [];
   if (pedidos.length > 300) throw new ErroArmazem(t(lingua, 'textos.erroDemasiadas'));
@@ -132,6 +138,7 @@ export async function alteracoesTextos(armazem: Armazem, pedidos: readonly Alter
       throw new ErroArmazem(t(lingua, 'textos.erroPedido'));
     }
     if (!ficheiroEditavel(p.ficheiro) || !CAMPO.test(p.campo)) throw new ErroArmazem(t(lingua, 'textos.erroNaoPode'));
+    if (!admin && soAdmin(p.ficheiro, p.campo)) throw new ErroArmazem(t(lingua, 'papel.soAdmin'));
     const valor = limparTexto(p.valor);
     if (valor.length > MAXIMO) throw new ErroArmazem(t(lingua, 'textos.erroLongo', { max: MAXIMO }));
     if (p.campo === campoBase(p.campo) && !valor) throw new ErroArmazem(t(lingua, 'textos.erroVazio', { lingua: nomeLingua(PRINCIPAL, lingua).toLowerCase() }));

@@ -34,7 +34,7 @@ export const onRequest = defineMiddleware(async (contexto, seguinte) => {
       headers: { ...cabecalhos, 'Content-Type': 'text/html; charset=utf-8' },
     });
   }
-  contexto.locals.painel = { email: acesso.email, lingua, nonce };
+  contexto.locals.painel = { email: acesso.email, papel: acesso.papel, lingua, nonce };
 
   // As páginas do painel são pequenas: lemos a resposta inteira antes de a enviar. Assim, um erro
   // a meio (ex.: o GitHub recusar o acesso) dá uma página com a explicação, e não uma página partida.

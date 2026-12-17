@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { ErroArmazem, obterArmazem } from '../../nucleo/armazem';
-import { interfacePainel } from '../../nucleo/config';
+import { ehAdmin, interfacePainel } from '../../nucleo/config';
 import { alteracoesTextos, lerTextos, type AlteracaoTexto } from '../../nucleo/textos';
 
 /*
@@ -35,7 +35,7 @@ export const POST: APIRoute = async ({ request, url, locals }) => {
   }
   const armazem = obterArmazem(url);
   try {
-    const alteracoes = await alteracoesTextos(armazem, Array.isArray(corpo.alteracoes) ? corpo.alteracoes : [], lingua);
+    const alteracoes = await alteracoesTextos(armazem, Array.isArray(corpo.alteracoes) ? corpo.alteracoes : [], lingua, ehAdmin(locals));
     if (alteracoes.length > 0) {
       const descricao = String(corpo.descricao ?? '').replace(/[^\p{L}\p{N} ,()·-]/gu, '').slice(0, 80) || t('textos.paginas');
       await armazem.gravar(alteracoes, `Textos: ${descricao}`, locals.painel?.email ?? 'painel');

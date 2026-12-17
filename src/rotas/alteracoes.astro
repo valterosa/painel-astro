@@ -1,0 +1,27 @@
+---
+/* Tudo o que está no rascunho, por item: publicar ou descartar cada um sem mexer nos outros. */
+import Painel from '../ui/Painel.astro';
+import ListaItens from '../ui/ListaItens.astro';
+import { obterArmazem } from '../nucleo/armazem';
+import { interfacePainel } from '../nucleo/config';
+import { itensPorPublicar } from '../nucleo/itens';
+import { avisoDoUrl, estadoSeguro } from '../nucleo/pagina';
+
+export const prerender = false;
+
+const { lingua, t } = interfacePainel(Astro.locals);
+const armazem = obterArmazem(Astro.url);
+const estado = await estadoSeguro(armazem);
+const itens = await itensPorPublicar(armazem, estado, lingua);
+---
+
+<Painel titulo={t('alt.titulo')} estado={estado} aviso={avisoDoUrl(Astro.url, lingua)}>
+  <div class="cabecalho">
+    <div>
+      <h1>{t('alt.titulo')}</h1>
+      <p>{t('alt.descricao')}</p>
+    </div>
+    <a class="btn" href="/painel/historico">{t('hist.titulo')}</a>
+  </div>
+  {itens.length > 0 ? <ListaItens estado={estado} itens={itens} /> : <div class="cartao vazio">{!estado ? t('alt.erro') : estado.modo === 'local' ? t('alt.local') : t('alt.vazia')}</div>}
+</Painel>

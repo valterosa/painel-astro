@@ -52,6 +52,8 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
 .topo .btn-texto { color: var(--branco); }
 .pendentes { background: var(--ouro-fundo); color: var(--ouro-escuro); border-radius: 99px; padding: 0.2rem 0.7rem; font-size: 0.85rem; font-weight: 600; }
 .publicado { color: #b9e4c9; font-size: 0.85rem; }
+.pendentes, .publicado { text-decoration: none; }
+.pendentes:hover, .publicado:hover { text-decoration: underline; }
 .quem { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ouro); color: var(--azul); font-weight: 700; }
 .conta { position: relative; }
 .conta summary { list-style: none; cursor: pointer; }
@@ -189,6 +191,19 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
 .etq-verde { background: var(--verde-fundo); color: var(--verde); }
 .etq-ouro { background: var(--ouro-fundo); color: var(--ouro-escuro); }
 .etq-vermelho { background: var(--vermelho-fundo); color: var(--vermelho); }
+
+/* ---------- estado dos itens, por publicar e histórico ---------- */
+.estado-item { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.estado-item form { margin: 0; }
+.pessoa .estado-item { margin-top: 0.4rem; }
+.cabecalho-acoes { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.alt-nome { min-width: 0; flex: 1 1 16rem; }
+.alt-nome a { text-decoration: none; }
+.alt-nome a:hover { text-decoration: underline; }
+.alt-nome small { display: block; color: var(--cinza); }
+.alt-nome summary { color: var(--cinza); font-size: 0.85rem; cursor: pointer; }
+.alt-nome details ul { margin: 0.25rem 0 0; padding-left: 1.1rem; color: var(--cinza); font-size: 0.82rem; overflow-wrap: anywhere; }
+
 .vazio { text-align: center; color: var(--cinza); padding: 3rem 1rem; }
 
 /* ---------- formulário ---------- */
@@ -274,6 +289,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .separadores butt
 
 @media (max-width: 760px) {
   .topo { flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.5rem 1rem; }
+  .topo .acoes { flex: 1 1 100%; min-width: 0; }
   .conteudo { padding: 1rem 1rem 7rem; }
   .c6, .c4, .c3 { grid-column: span 12; }
   .linha { grid-template-columns: 84px 1fr; }

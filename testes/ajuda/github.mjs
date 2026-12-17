@@ -12,7 +12,7 @@ export function githubSimulado(inicial) {
 
   const commit = (ficheiros, pais, mensagem) => {
     const sha = sha1(`commit ${++contador}`);
-    commits.set(sha, { ficheiros, pais, mensagem });
+    commits.set(sha, { ficheiros, pais, mensagem, data: new Date(Date.UTC(2026, 11, 17) + contador * 60_000).toISOString() });
     arvores.set(`arvore-${sha}`, ficheiros);
     return sha;
   };
@@ -41,7 +41,10 @@ export function githubSimulado(inicial) {
       comum,
       ahead_by: [...daCabeca].filter((s) => !deBase.has(s)).length,
       behind_by: [...deBase].filter((s) => !daCabeca.has(s)).length,
-      files: mudados(commits.get(comum).ficheiros, commits.get(cabeca).ficheiros).map((filename) => ({ filename })),
+      files: mudados(commits.get(comum).ficheiros, commits.get(cabeca).ficheiros).map((filename) => ({
+        filename,
+        status: !commits.get(comum).ficheiros.has(filename) ? 'added' : !commits.get(cabeca).ficheiros.has(filename) ? 'removed' : 'modified',
+      })),
     };
   }
 
@@ -93,6 +96,9 @@ export function githubSimulado(inicial) {
     if (rota === '/git/trees' && metodo === 'POST') {
       const nova = new Map(arvores.get(corpo.base_tree));
       for (const e of corpo.tree) {
+        // Como o GitHub: apagar um ficheiro que não existe é um erro.
+        if (e.sha === null && !nova.has(e.path)) return json({}, 422);
+        if (e.sha && !blobs.has(e.sha)) return json({}, 422);
         if (e.sha === null) nova.delete(e.path);
         else nova.set(e.path, e.sha ? blobs.get(e.sha) : Buffer.from(e.content));
       }
@@ -101,7 +107,13 @@ export function githubSimulado(inicial) {
       return json({ sha }, 201);
     }
     if ((m = /^\/git\/trees\/(.+)$/.exec(rota))) {
+      for (const d of commits.get(m[1]).ficheiros.values()) blobs.set(sha1(d), d);
       return json({ truncated: false, tree: [...commits.get(m[1]).ficheiros].map(([path, d]) => ({ path, mode: '100644', type: 'blob', sha: sha1(d) })) });
+    }
+    if (rota === '/commits') {
+      const [n, p] = [Number(searchParams.get('per_page')), Number(searchParams.get('page'))];
+      const todos = [...antepassados(searchParams.get('sha'))].sort((a, b) => commits.get(b).data.localeCompare(commits.get(a).data));
+      return json(todos.slice((p - 1) * n, p * n).map((sha) => ({ sha, parents: commits.get(sha).pais.map((s) => ({ sha: s })), commit: { message: commits.get(sha).mensagem, committer: { date: commits.get(sha).data } } })));
     }
     if ((m = /^\/compare\/(.+)\.\.\.(.+)$/.exec(rota))) {
       const { comum, ...resto } = comparar(resolver(m[1]), resolver(m[2]));

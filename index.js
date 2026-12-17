@@ -57,6 +57,7 @@ export default function painel(entrada) {
               PAINEL_ACCESS_EQUIPA: segredo(),
               PAINEL_ACCESS_AUD: segredo(),
               PAINEL_EMAILS: segredo(),
+              PAINEL_ADMINS: segredo(),
               PAINEL_TURNSTILE_SEGREDO: segredo(),
             },
           },
@@ -70,6 +71,9 @@ export default function painel(entrada) {
         rota('/painel', './src/rotas/inicio.ts');
         rota('/painel/publicar', './src/rotas/publicar.ts');
         rota('/painel/descartar', './src/rotas/descartar.ts');
+        rota('/painel/alteracoes', './src/rotas/alteracoes.astro');
+        rota('/painel/historico', './src/rotas/historico.astro');
+        rota('/painel/reverter', './src/rotas/reverter.ts');
         rota('/painel/ficheiro', './src/rotas/ficheiro.ts');
         rota('/painel/lingua', './src/rotas/lingua.ts');
         if (config.textos) {

@@ -7,7 +7,7 @@
  */
 import type { Estado } from '../nucleo/armazem';
 import type { Aviso } from '../nucleo/pagina';
-import { config, interfacePainel } from '../nucleo/config';
+import { config, ehAdmin, interfacePainel } from '../nucleo/config';
 import { rotulo } from '../i18n';
 import { baseMensagens, contarPorLer } from '../modulos/mensagens';
 import { colecoes, entradaMenu } from '../nucleo/colecoes';
@@ -26,6 +26,7 @@ interface Props {
 const { titulo, estado, aviso, largo = false } = Astro.props;
 const { lingua, t } = interfacePainel(Astro.locals);
 const email = Astro.locals.painel?.email ?? '';
+const admin = ehAdmin(Astro.locals);
 const pendentes = estado?.pendentes.length ?? 0;
 const voltar = Astro.url.pathname;
 const caminho = Astro.url.pathname;
@@ -54,7 +55,7 @@ if (db) porLer = await contarPorLer(db).catch(() => 0);
 
 const ativo = (prefixo: string) => caminho === prefixo || caminho.startsWith(prefixo + '/');
 const entrada = (bruto: Item) => {
-  const item = typeof bruto === 'string' && !['textos', 'mensagens', 'paginas'].includes(bruto) ? entradaMenu(bruto) : bruto;
+  const item = typeof bruto === 'string' && !['textos', 'mensagens', 'paginas'].includes(bruto) ? entradaMenu(bruto, admin) : bruto;
   if (!item) return [];
   if (item === 'textos') return { caminho: '/painel/textos', nome: t('menu.textos'), icone: 'textos', ativo: ativo('/painel/textos'), contador: 0 };
   if (item === 'paginas') return { caminho: '/painel/paginas', nome: t('menu.paginas'), icone: 'blocos', ativo: ativo('/painel/paginas'), contador: 0 };
@@ -103,11 +104,11 @@ const outrasLinguas = config.linguas.painel.filter((l) => l !== lingua);
           estado?.modo === 'github' && (
             <>
               {pendentes > 0 ? (
-                <span class="pendentes" title={estado.pendentes.join('\n')}>
+                <a class="pendentes" href="/painel/alteracoes" title={t('topo.verPendentes')}>
                   {pendentes === 1 ? t('topo.pendente1') : t('topo.pendentes', { n: pendentes })}
-                </span>
+                </a>
               ) : (
-                <span class="publicado">{t('topo.tudoPublicado')}</span>
+                <a class="publicado" href="/painel/historico" title={t('topo.verHistorico')}>{t('topo.tudoPublicado')}</a>
               )}
               {pendentes > 0 && (
                 <form method="post" action="/painel/descartar" data-confirmar={t('topo.descartarConfirmar')}>
@@ -115,7 +116,7 @@ const outrasLinguas = config.linguas.painel.filter((l) => l !== lingua);
                   <button class="btn btn-texto" type="submit">{t('topo.descartar')}</button>
                 </form>
               )}
-              <form method="post" action="/painel/publicar" data-confirmar={t('topo.publicarConfirmar')}>
+              <form method="post" action="/painel/publicar" data-publicar data-confirmar={t('topo.publicarConfirmar')}>
                 <input type="hidden" name="voltar" value={voltar} />
                 <button class="btn btn-ouro" type="submit" disabled={pendentes === 0}>{t('topo.publicar')}</button>
               </form>
@@ -134,6 +135,7 @@ const outrasLinguas = config.linguas.painel.filter((l) => l !== lingua);
                   <p class="conta-email">
                     <span>{t('conta.entrouComo')}</span>
                     <b>{email}</b>
+                    <span>{t(admin ? 'papel.administrador' : 'papel.editor')}</span>
                   </p>
                 )}
                 {outrasLinguas.length > 0 && (

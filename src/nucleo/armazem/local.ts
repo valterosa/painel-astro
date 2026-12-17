@@ -32,11 +32,20 @@ export function armazemLocal(origem: string): Armazem {
       await pedir({ op: 'gravar', alteracoes });
     },
     async estado() {
-      return { modo: 'local', pendentes: [] };
+      return { modo: 'local', pendentes: [], mudancas: [], versoes: null };
     },
     async publicar() {
       return { tipo: 'local' };
     },
     async descartar() {},
+    async historico() {
+      return [];
+    },
+    async mudancasEntre() {
+      return [];
+    },
+    async reverter() {
+      return { tipo: 'local' };
+    },
   };
 }

@@ -1,17 +1,21 @@
 ---
 /* Lista das páginas feitas de blocos: criar, duplicar e apagar (as fixas não se apagam). */
 import Painel from '../../ui/Painel.astro';
+import EstadoItem from '../../ui/EstadoItem.astro';
+import ListaItens from '../../ui/ListaItens.astro';
 import { ErroArmazem, obterArmazem } from '../../nucleo/armazem';
-import { config, interfacePainel } from '../../nucleo/config';
+import { config, ehAdmin, interfacePainel } from '../../nucleo/config';
 import { objeto } from '../../nucleo/conteudo';
+import { itensSeguros } from '../../nucleo/itens';
 import { avisoDoUrl, comAviso, estadoSeguro, type Aviso } from '../../nucleo/pagina';
-import { ficheiroPagina, listaBlocos, livre, lerPaginas, paginaNova, textoPagina } from '../../nucleo/paginas';
+import { ficheiroPagina, listaBlocos, livre, lerPaginas, paginaNova, pastaPaginas, textoPagina } from '../../nucleo/paginas';
 import { svgIcone } from '../../ui/icones.js';
 
 export const prerender = false;
 
 const { lingua, t } = interfacePainel(Astro.locals);
 const armazem = obterArmazem(Astro.url);
+const admin = ehAdmin(Astro.locals);
 const autor = Astro.locals.painel?.email ?? '';
 let aviso: Aviso | undefined = avisoDoUrl(Astro.url, lingua);
 let nomeNova = '';
@@ -39,6 +43,7 @@ if (Astro.request.method === 'POST') {
       return Astro.redirect(comAviso(`/painel/paginas/${id}`, 'pagina-criada'), 303);
     }
     if (acao === 'apagar') {
+      if (!admin) throw new ErroArmazem(t('papel.soAdmin'));
       if (pagina.dados._fixa) throw new ErroArmazem(t('pag.erro.fixa'));
       await armazem.gravar([{ caminho: pagina.ficheiro, apagar: true }], `Páginas: apagar ${pagina.id}`, autor);
       return Astro.redirect(comAviso('/painel/paginas', 'pagina-apagada'), 303);
@@ -51,6 +56,8 @@ if (Astro.request.method === 'POST') {
 }
 
 const [paginas, estado] = await Promise.all([lerPaginas(armazem), estadoSeguro(armazem)]);
+const itens = (await itensSeguros(armazem, estado, lingua)).filter((i) => i.caminho.startsWith(`${pastaPaginas()}/`));
+const apagadas = itens.filter((i) => i.tipo === 'apagado');
 const principal = config.linguas.principal;
 ---
 
@@ -92,6 +99,7 @@ const principal = config.linguas.principal;
               </span>
             </a>
             <div class="pg-linha-acoes">
+              <EstadoItem estado={estado} item={itens.find((i) => i.caminho === p.ficheiro)} acoes />
               <a class="btn btn-pequeno" href={`/painel/paginas/${p.id}`}>{t('pag.editar')}</a>
               <a class="btn btn-pequeno btn-texto" href={caminho} target="_blank" rel="noopener" lang={principal}>{t('pag.verNoSite')}</a>
               <form method="post">
@@ -99,7 +107,7 @@ const principal = config.linguas.principal;
                 <input type="hidden" name="id" value={p.id} />
                 <button class="btn btn-pequeno btn-texto" type="submit">{t('pag.duplicar')}</button>
               </form>
-              {!p.dados._fixa && (
+              {admin && !p.dados._fixa && (
                 <form method="post" data-confirmar={t('pag.apagarConfirmar', { nome })}>
                   <input type="hidden" name="__acao" value="apagar" />
                   <input type="hidden" name="id" value={p.id} />
@@ -112,4 +120,12 @@ const principal = config.linguas.principal;
       })
     }
   </ul>
+  {
+    apagadas.length > 0 && (
+      <>
+        <h2 class="grupo-colecao">{t('alt.apagados')}</h2>
+        <ListaItens estado={estado} itens={apagadas} />
+      </>
+    )
+  }
 </Painel>

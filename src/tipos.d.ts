@@ -5,6 +5,8 @@ declare namespace App {
     /** Quem entrou no painel e em que língua vê a interface (definido pelo middleware do painel). */
     painel?: {
       email: string;
+      /** O editor não apaga páginas, não reverte publicações nem mexe no que a config marca com `soAdmin`. */
+      papel: 'administrador' | 'editor';
       lingua: 'pt' | 'en';
       /** Para scripts inline nas secções próprias do site: <script is:inline nonce={Astro.locals.painel?.nonce}>. */
       nonce: string;

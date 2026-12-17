@@ -20,13 +20,30 @@ export const config = definirPainel({
   linguas: { conteudo: ['pt', 'en'], principal: 'pt' },
   paginas: {},
   mensagens: {},
-  colecoes: { equipa: { caminho: '/painel/equipa' } },
+  colecoes: {
+    equipa: { caminho: '/painel/equipa', campos: { nif: { soAdmin: true }, bio: { soAdmin: true } } },
+    artigos: { campos: { autor: { referencia: 'equipa' } } },
+    tecnica: { soAdmin: true },
+  },
+  itens: {
+    'src/content/casas': {
+      rotulo: 'Casas',
+      url: '/painel/casas/{id}',
+      relacionados: [{ pasta: 'src/content/fotografias', campo: 'casa' }],
+      referencias: { responsavel: 'src/content/equipa' },
+    },
+  },
 });
 
-const VARIAVEIS = ['PAINEL_GITHUB_APP_ID', 'PAINEL_GITHUB_APP_CHAVE', 'PAINEL_GITHUB_TOKEN', 'PAINEL_GITHUB_REPO', 'PAINEL_GITHUB_RAMO', 'PAINEL_ACCESS_EQUIPA', 'PAINEL_ACCESS_AUD', 'PAINEL_EMAILS', 'PAINEL_TURNSTILE_SEGREDO'];
+const VARIAVEIS = ['PAINEL_GITHUB_APP_ID', 'PAINEL_GITHUB_APP_CHAVE', 'PAINEL_GITHUB_TOKEN', 'PAINEL_GITHUB_REPO', 'PAINEL_GITHUB_RAMO', 'PAINEL_ACCESS_EQUIPA', 'PAINEL_ACCESS_AUD', 'PAINEL_EMAILS', 'PAINEL_ADMINS', 'PAINEL_TURNSTILE_SEGREDO'];
 const ambiente = (globalThis.__painelAmbiente = { DEV: false, PROD: true });
 const BLOCOS = [{ tipo: 'texto', nome: { pt: 'Texto' }, campos: { titulo: { tipo: 'texto', traduzivel: true }, ligacao: { tipo: 'ligacao' }, foto: { tipo: 'imagem' } } }];
-const ESQUEMAS = { equipa: { type: 'object', properties: { nome: { type: 'string' } }, required: ['nome'] } };
+const texto = { type: 'string' };
+const ESQUEMAS = {
+  equipa: { type: 'object', properties: { nome: texto, foto: texto, nif: texto, bio: texto, bio_en: texto }, required: ['nome', 'nif'] },
+  artigos: { type: 'object', properties: { titulo: texto, autor: { anyOf: [texto, { type: 'object', properties: { id: texto, collection: texto } }] } }, required: ['titulo'] },
+  tecnica: { type: 'object', properties: { chave: texto } },
+};
 const MODULOS = {
   'astro:middleware': 'export const defineMiddleware = (f) => f;',
   'astro:env/server': `export let ${VARIAVEIS.join(', ')};\nexport function definir(v) { ${VARIAVEIS.map((n) => `${n} = v.${n};`).join(' ')} }`,

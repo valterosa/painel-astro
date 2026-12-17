@@ -47,6 +47,8 @@ export interface PistaCampo {
   limpar?: 'espacos' | 'minusculas';
   /** Se ficar vazio, usar as primeiras `palavras` de outro campo (ex.: nome curto a partir do nome). */
   seVazio?: { campo: string; palavras?: number };
+  /** Só o administrador vê e muda este campo. O editor continua a guardar os outros. */
+  soAdmin?: boolean;
   /** Referência: a coleção de onde vêm as opções (por omissão, adivinhada pelo nome do campo). */
   referencia?: string;
 }
@@ -75,6 +77,8 @@ export interface PistaColecao {
   idDe?: string;
   /** Endereço da entrada no site, com {id} (ex.: "/equipa/{id}"). */
   verNoSite?: string;
+  /** Só o administrador abre, muda e publica esta secção (ver PAINEL_ADMINS no README). */
+  soAdmin?: boolean;
   /** Deixar apagar entradas (por omissão, não). */
   apagar?: boolean;
   /** Coleção de um só ficheiro: o nome dele sem extensão (ex.: "site"). Abre o formulário direto. */
@@ -86,6 +90,22 @@ export interface PistaColecao {
   /** Rótulo do texto principal dos ficheiros .md. */
   corpo?: { rotulo?: Rotulo; ajuda?: Rotulo };
   campos?: Record<string, PistaCampo>;
+}
+
+/** Uma secção própria do site: que ficheiros formam cada item, para o publicar sozinho. */
+export interface ConfigItem {
+  /** Nome da secção em "Por publicar". */
+  rotulo?: Rotulo;
+  /** Endereço do item no painel, com {id} (ex.: "/painel/imoveis/{id}"). */
+  url?: string;
+  /** Campo com o nome do item (por omissão titulo, nome…). */
+  titulo?: string;
+  /** Ficheiros de outra pasta que fazem parte do item: os que têm o id dele em `campo` (ex.: as fotografias de um imóvel). */
+  relacionados?: { pasta: string; campo: string }[];
+  /** Campos com o id de um ficheiro de outra pasta (ex.: { consultor: 'src/content/consultores' }). O item não se publica antes dele. */
+  referencias?: Record<string, string>;
+  /** Só o administrador publica e descarta estes itens. */
+  soAdmin?: boolean;
 }
 
 export interface ConfigColecoes {
@@ -122,6 +142,8 @@ export interface ConfigPainel {
   menu?: (ItemMenu | GrupoMenu)[];
   /** Formulários automáticos a partir das coleções do Astro (content.config.ts). */
   colecoes?: ConfigColecoes;
+  /** Secções próprias do site, pela pasta dos ficheiros (ex.: { 'src/content/imoveis': {…} }). As coleções e as páginas não precisam. */
+  itens?: Record<string, ConfigItem>;
   /** Páginas feitas de blocos (painel → Páginas). Ver README, "Blocos e páginas". */
   paginas?: {
     /** Lista dos blocos do site (export default de definirBloco[]). Por omissão src/blocos/index.ts. */
@@ -211,6 +233,7 @@ export interface ConfigCompleta {
         limite: string | null;
       };
   paginas: false | { blocos: string; moldura: string; colecao: string; pastaImagens: string; reservados: string[] };
+  itens: Record<string, ConfigItem>;
   armazem: { rascunho: string; pastas: string[] };
 }
 

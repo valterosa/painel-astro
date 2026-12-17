@@ -79,7 +79,7 @@ type No = { type?: string | string[]; enum?: unknown[]; format?: string; default
 
 const EXTENSOES: Record<string, Formato> = { yaml: 'yaml', yml: 'yaml', json: 'json', md: 'md', mdx: 'md' };
 const IMAGEM = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
-const TITULOS = ['titulo', 'nome', 'title', 'name', 'pergunta', 'tipo', 'empresa'];
+export const TITULOS = ['titulo', 'nome', 'title', 'name', 'pergunta', 'tipo', 'empresa'];
 
 function tipoDoEsquema(no: No): { tipo: TipoCampo; opcoes: string[]; referencia: boolean } {
   if (no.anyOf?.some((o) => o.properties && 'collection' in o.properties)) return { tipo: 'referencia', opcoes: [], referencia: true };
@@ -206,9 +206,9 @@ export function colecaoDoPedido(params: Record<string, string | undefined>, url:
 }
 
 /** As coleções no menu: entradas { caminho, rotulo } prontas para a barra de topo. */
-export function entradaMenu(nome: string): EntradaMenu | null {
+export function entradaMenu(nome: string, admin = true): EntradaMenu | null {
   const c = colecoes().find((x) => x.nome === nome);
-  if (!c) return null;
+  if (!c || (c.pistas.soAdmin && !admin)) return null;
   return { caminho: c.caminho, rotulo: c.pistas.rotulo ?? humanizar(c.nome), icone: c.pistas.icone ?? (c.unico ? 'definicoes' : 'pasta') };
 }
 
@@ -258,6 +258,15 @@ export async function lerColecao(armazem: Armazem, base: Colecao): Promise<Conte
     return a.id.localeCompare(b.id, 'pt', { numeric: true });
   });
   return { colecao, entradas };
+}
+
+/**
+ * A coleção tal como o editor a edita: os campos `soAdmin` ficam de fora do formulário e mantêm o valor
+ * do ficheiro. Numa entrada nova, os obrigatórios aparecem na mesma; sem eles, a build do site falhava.
+ */
+export function paraPapel(c: Colecao, admin: boolean, nova: boolean): Colecao {
+  if (admin) return c;
+  return { ...c, campos: c.campos.map((x) => (x.pista.soAdmin && !(nova && x.obrigatorio) ? { ...x, tipo: 'oculto' as const, traducoes: [] } : x)) };
 }
 
 /** Subpasta de uma entrada ("pt/01" → "pt"; "joao" → ""). */

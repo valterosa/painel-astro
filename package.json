@@ -21,6 +21,7 @@
     "./mensagens": "./src/modulos/mensagens.ts",
     "./formularios": "./src/modulos/formularios.ts",
     "./Turnstile.astro": "./src/ui/Turnstile.astro",
+    "./EstadoItem.astro": "./src/ui/EstadoItem.astro",
     "./Painel.astro": "./src/ui/Painel.astro",
     "./cliente": "./src/ui/cliente.ts",
     "./worker": "./src/worker.ts",

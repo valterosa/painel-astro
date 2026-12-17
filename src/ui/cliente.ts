@@ -20,6 +20,12 @@ window.addEventListener('beforeunload', (e) => {
 /* ---------- confirmações ---------- */
 for (const form of $$<HTMLFormElement>('form[data-confirmar]')) {
   form.addEventListener('submit', (e) => {
+    // Publica-se o que está guardado: com campos por guardar, a pessoa perdia-os sem dar por isso.
+    if (porGuardar && form.hasAttribute('data-publicar')) {
+      e.preventDefault();
+      alert(t('topo.guardarPrimeiro'));
+      return;
+    }
     if (!confirm(form.dataset.confirmar ?? t('form.confirmar'))) e.preventDefault();
     else porGuardar = false;
   });
