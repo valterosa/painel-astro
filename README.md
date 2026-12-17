@@ -23,7 +23,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 O site tem de usar o adaptador `@astrojs/cloudflare`.
 
 ```bash
-npm install github:valterosa/painel-astro#v0.7.0
+npm install github:valterosa/painel-astro#v0.8.0
 ```
 
 ```js
