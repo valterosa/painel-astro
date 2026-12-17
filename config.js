@@ -51,10 +51,13 @@ export function definirPainel(entrada) {
         ficha: entrada.mensagens.ficha ?? ['origem', 'assunto', ...Object.keys(entrada.mensagens.extras ?? {}), 'telefone', 'email', 'lingua'],
         resumo: entrada.mensagens.resumo ?? [],
         ligacao: entrada.mensagens.ligacao ?? null,
+        turnstile: entrada.mensagens.turnstile ?? null,
+        limite: entrada.mensagens.limite ?? null,
       }
     : false;
   if (mensagens && !/^[a-z_][a-z0-9_]*$/.test(mensagens.tabela)) erro('mensagens.tabela só pode ter letras minúsculas, algarismos e _');
   if (mensagens) {
+    for (const k of ['turnstile', 'limite']) if (mensagens[k] !== null && (typeof mensagens[k] !== 'string' || !mensagens[k])) erro(`mensagens.${k} tem de ser um texto não vazio`);
     // Um prazo errado apagava mensagens a mais (a limpeza corre sozinha todos os dias).
     if (!Number.isInteger(mensagens.diasConservacao) || mensagens.diasConservacao < 1) erro('mensagens.diasConservacao tem de ser um número inteiro de dias, a partir de 1');
     for (const c of Object.keys(mensagens.extras)) if (!/^[a-z_][a-z0-9_]*$/.test(c)) erro(`mensagens.extras: nome de coluna inválido "${c}"`);

@@ -170,7 +170,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 **Alta prioridade**
 - [x] `armazem/github.ts`: recusar caminhos fora de `armazem.pastas`, ao gravar **e** ao publicar.
 - [x] Limpeza das mensagens antigas com um Cron Trigger diário (`painel-astro/worker`). Falta ligar na Reis, com a próxima versão do pacote.
-- [ ] Receção de formulários no pacote: Turnstile, validação, limites de tamanho e de pedidos.
+- [x] Receção de formulários no pacote (`painel-astro/formularios`): Turnstile, validação, limites de tamanho e de pedidos. Falta a Reis passar a usá-la.
 
 **Média e baixa prioridade**
 - [ ] Trocar o token do GitHub por uma GitHub App com tokens de curta duração.

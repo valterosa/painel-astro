@@ -50,6 +50,7 @@ export default function painel(entrada) {
               PAINEL_ACCESS_EQUIPA: segredo(),
               PAINEL_ACCESS_AUD: segredo(),
               PAINEL_EMAILS: segredo(),
+              PAINEL_TURNSTILE_SEGREDO: segredo(),
             },
           },
           vite: {

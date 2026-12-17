@@ -1,0 +1,20 @@
+---
+import type { PropsBloco } from 'painel-astro/blocos';
+import Turnstile from 'painel-astro/Turnstile.astro';
+
+type Props = PropsBloco;
+const { v, m, lang } = Astro.props;
+---
+<section>
+  <h2 {...m('titulo')}>{v('titulo')}</h2>
+  <form method="post" action="/api/contacto" style="display:grid;gap:1rem">
+    <input type="hidden" name="lingua" value={lang} />
+    <input type="hidden" name="origem" value="contacto" />
+    <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-999rem" />
+    <label><span {...m('nome')}>{v('nome')}</span> <input name="nome" required maxlength="120" /></label>
+    <label><span {...m('email')}>{v('email')}</span> <input name="email" type="email" required maxlength="160" /></label>
+    <label><span {...m('mensagem')}>{v('mensagem')}</span> <textarea name="mensagem" maxlength="4000"></textarea></label>
+    <Turnstile lang={lang} />
+    <button {...m('botao')}>{v('botao')}</button>
+  </form>
+</section>

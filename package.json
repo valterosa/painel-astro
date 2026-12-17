@@ -13,6 +13,8 @@
     "./Imagem.astro": "./src/blocos/Imagem.astro",
     "./nucleo": "./src/nucleo/index.ts",
     "./mensagens": "./src/modulos/mensagens.ts",
+    "./formularios": "./src/modulos/formularios.ts",
+    "./Turnstile.astro": "./src/ui/Turnstile.astro",
     "./Painel.astro": "./src/ui/Painel.astro",
     "./cliente": "./src/ui/cliente.ts",
     "./worker": "./src/worker.ts",

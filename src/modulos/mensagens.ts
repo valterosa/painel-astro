@@ -7,8 +7,8 @@ import { config } from 'virtual:painel/config';
  * Os pedidos com mais de `diasConservacao` dias (por omissão dois anos) são apagados
  * todos os dias por limparMensagens() (Cron Trigger, ver src/worker.ts) e também ao abrir a lista.
  *
- * O site grava com guardarMensagem() (ex.: na rota da API do formulário de contacto):
- *   import { guardarMensagem } from 'painel-astro/mensagens';
+ * Os formulários públicos entram por receberFormulario() (painel-astro/formularios), que valida e protege.
+ * guardarMensagem() grava o que recebe, sem validar: só para dados que o site já verificou.
  */
 
 /* Tipos mínimos da D1 (evita depender de @cloudflare/workers-types). */
@@ -64,6 +64,9 @@ export function baseMensagens(): BaseD1 | null {
   return base && typeof base === 'object' && 'prepare' in base ? (base as BaseD1) : null;
 }
 
+/** Teto por campo em guardarMensagem(), para um site sem validação não encher a base. */
+const TETO = 10_000;
+
 let tabelaCriada = false;
 async function preparar(db: BaseD1) {
   if (tabelaCriada) return;
@@ -94,7 +97,7 @@ export async function guardarMensagem(m: NovaMensagem): Promise<number | null> {
   const lista = colunas();
   const r = await db
     .prepare(`INSERT INTO ${opcoes().tabela} (criada, ${lista.join(', ')}) VALUES (?, ${lista.map(() => '?').join(', ')})`)
-    .bind(new Date().toISOString(), ...lista.map((c) => m[c] ?? (c === 'lingua' ? config.linguas.principal : '')))
+    .bind(new Date().toISOString(), ...lista.map((c) => (m[c] ?? (c === 'lingua' ? config.linguas.principal : '')).slice(0, TETO)))
     .run();
   return r.meta.last_row_id ?? null;
 }

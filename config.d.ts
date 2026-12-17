@@ -173,6 +173,10 @@ export interface ConfigPainel {
       url: string;
       rotulo: Rotulo;
     } | null;
+    /** Chave pública (site key) do Cloudflare Turnstile. O segredo vai em PAINEL_TURNSTILE_SEGREDO, nunca aqui. */
+    turnstile?: string | null;
+    /** Nome do Rate Limiting binding que limita os formulários por visitante (wrangler.jsonc → ratelimits). */
+    limite?: string | null;
   };
   armazem?: {
     /** Ramo onde o painel grava antes de publicar. */
@@ -203,6 +207,8 @@ export interface ConfigCompleta {
         ficha: string[];
         resumo: string[];
         ligacao: NonNullable<NonNullable<ConfigPainel['mensagens']>['ligacao']> | null;
+        turnstile: string | null;
+        limite: string | null;
       };
   paginas: false | { blocos: string; moldura: string; colecao: string; pastaImagens: string; reservados: string[] };
   armazem: { rascunho: string; pastas: string[] };

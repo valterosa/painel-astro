@@ -63,6 +63,7 @@ Todas as opções estão em [config.d.ts](config.d.ts). A configuração é só 
 | `PAINEL_ACCESS_EQUIPA` | `<equipa>.cloudflareaccess.com` |
 | `PAINEL_ACCESS_AUD` | a AUD tag da aplicação do Access |
 | `PAINEL_EMAILS` | opcional: emails autorizados, separados por vírgula |
+| `PAINEL_TURNSTILE_SEGREDO` | o segredo do Turnstile, obrigatório com `mensagens.turnstile` na config |
 
 Sem estas variáveis, o painel só abre em `astro dev`, no próprio computador.
 
@@ -263,10 +264,50 @@ mensagens: {
   binding: 'MENSAGENS',                // ligação D1 em wrangler.jsonc
   extras: { imovel: { pt: 'Imóvel', en: 'Property' } },   // colunas além das base
   resumo: ['imovel'],
+  turnstile: '0x4AAA…',                // chave pública do Turnstile (o segredo é PAINEL_TURNSTILE_SEGREDO)
+  limite: 'LIMITE_FORMULARIOS',        // Rate Limiting binding em wrangler.jsonc
 },
 ```
 
-A rota da API do formulário do site grava com `guardarMensagem({ origem, assunto, nome, telefone, email, mensagem, lingua, ...extras })`, importado de `painel-astro/mensagens`. A tabela é criada sozinha.
+A tabela é criada sozinha.
+
+**Receber um formulário.** A rota da API do site chama `receberFormulario()`, que valida, protege e grava, e depois responde ao visitante:
+
+```ts
+// src/pages/api/contacto.ts
+import { receberFormulario } from 'painel-astro/formularios';
+export const prerender = false;
+
+export const POST: APIRoute = async ({ request, redirect }) => {
+  const r = await receberFormulario(request);
+  const prefixo = r.lingua === 'pt' ? '' : `/${r.lingua}`;
+  // numero null: não ficou gravada. Sem um email de aviso como alternativa, é um erro para o visitante.
+  const correuBem = r.tipo === 'robo' || (r.tipo === 'recebido' && r.numero !== null);
+  return redirect(`${prefixo}/${correuBem ? 'enviado' : 'erro'}`, 303);
+};
+```
+
+```astro
+<form method="post" action="/api/contacto">
+  <input type="hidden" name="lingua" value={lang} />
+  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-999rem" />
+  … nome, email, telefone, mensagem …
+  <Turnstile lang={lang} />   <!-- import Turnstile from 'painel-astro/Turnstile.astro' -->
+</form>
+```
+
+- **Campos:** os nomes são os das colunas (`origem`, `assunto`, `nome`, `telefone`, `email`, `mensagem`, `lingua` e os `extras`). O resto é ignorado. É preciso o nome e um telefone ou email.
+- **Tamanhos:** 4000 caracteres na mensagem, 200 nos extras, os outros em `LIMITES`. Ponha o mesmo `maxlength` no formulário: um campo maior é recusado, não é cortado. O pedido inteiro tem no máximo 64 KB, por isso não aceita ficheiros.
+- **Recusas:** `r.motivo` é `pedido`, `origem`, `limite`, `tamanho`, `campos` (com a lista em `r.campos`) ou `verificacao`, e `r.estado` é o código HTTP adequado.
+- **Opções:** `receberFormulario(request, { obrigatorios, limites, armadilha, preparar })`. `preparar(dados)` muda os dados antes de gravar.
+- **Turnstile:** crie o widget na Cloudflare com o domínio do site. Sem o segredo no Worker, ou se a Cloudflare não responder, os formulários são recusados. Precisa de JavaScript no browser. Em `astro dev` usa-se sempre a chave de teste. Mencione-o na política de privacidade do site.
+- **Limite de pedidos**, por visitante (IP), em `wrangler.jsonc`. É contado em cada centro de dados da Cloudflare, por isso é aproximado. Se o binding faltar, os pedidos passam e o erro fica nos registos:
+
+```jsonc
+"ratelimits": [{ "name": "LIMITE_FORMULARIOS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+```
+
+`guardarMensagem()` (de `painel-astro/mensagens`) grava sem validar: só para dados que o site já verificou.
 
 **Limpeza diária (obrigatória por causa do RGPD).** As mensagens com mais de `diasConservacao` dias (por omissão 730) são apagadas por um Cron Trigger, que se liga no `wrangler.jsonc` do site:
 
@@ -285,7 +326,7 @@ Para testar em `astro dev`: `curl "http://localhost:4321/cdn-cgi/mf/scheduled?cr
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
 
-O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos e a caixa de mensagens numa base D1 local. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
+O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos e um formulário de contacto, com a caixa de mensagens numa base D1 local. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
 
 **Versões:** cada site fixa uma tag (`#v0.1.0`). Para publicar uma versão nova:
 1. muda-se `version` no `package.json`;

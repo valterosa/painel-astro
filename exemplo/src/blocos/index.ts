@@ -25,4 +25,19 @@ export default [
     campos: { titulo: campo.texto({ traduzivel: true, rotulo: { pt: 'Título', en: 'Title' } }) },
     exemplo: { titulo: 'A nossa equipa' },
   }),
+  definirBloco({
+    tipo: 'contacto',
+    nome: { pt: 'Formulário de contacto', en: 'Contact form' },
+    descricao: { pt: 'As respostas aparecem em Mensagens.', en: 'Replies appear in Messages.' },
+    icone: 'mensagens',
+    componente: () => import('./Contacto.astro'),
+    campos: {
+      titulo: campo.texto({ traduzivel: true, obrigatorio: true, rotulo: { pt: 'Título', en: 'Title' } }),
+      nome: campo.texto({ traduzivel: true, obrigatorio: true, rotulo: { pt: 'Legenda do nome', en: 'Name label' } }),
+      email: campo.texto({ traduzivel: true, obrigatorio: true, rotulo: { pt: 'Legenda do email', en: 'Email label' } }),
+      mensagem: campo.texto({ traduzivel: true, obrigatorio: true, rotulo: { pt: 'Legenda da mensagem', en: 'Message label' } }),
+      botao: campo.texto({ traduzivel: true, obrigatorio: true, rotulo: { pt: 'Botão', en: 'Button' } }),
+    },
+    exemplo: { titulo: 'Fale connosco', nome: 'Nome', email: 'Email', mensagem: 'Mensagem', botao: 'Enviar' },
+  }),
 ];

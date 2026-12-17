@@ -1,0 +1,31 @@
+---
+/*
+ * Verificação anti-robôs (Cloudflare Turnstile) para pôr dentro de um <form> do site.
+ * Usa a chave pública de mensagens.turnstile na config; sem ela, não mostra nada.
+ * Em `astro dev` usa a chave de teste da Cloudflare, que aceita sempre.
+ */
+import { config } from 'virtual:painel/config';
+
+interface Props {
+  /** Língua da verificação (ex.: "pt"). Por omissão, a do browser. */
+  lang?: string;
+}
+const { lang = 'auto' } = Astro.props;
+const publica = config.mensagens && config.mensagens.turnstile;
+const chave = publica && import.meta.env.DEV ? '1x00000000000000000000AA' : publica;
+---
+{chave && (
+  <>
+    <div class="cf-turnstile" data-sitekey={chave} data-language={lang} data-size="flexible" />
+    <script is:inline>
+      // Uma só vez por página, mesmo com vários formulários.
+      if (!document.querySelector('script[data-painel-turnstile]')) {
+        const s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+        s.async = true;
+        s.dataset.painelTurnstile = '';
+        document.head.append(s);
+      }
+    </script>
+  </>
+)}
