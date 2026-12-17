@@ -74,7 +74,7 @@ Sem estas variáveis, o painel só abre em `astro dev`, no próprio computador.
 Com a App, o painel pede ao GitHub um token que dura uma hora, só para o repositório do site e só para conteúdos. Não há um token para renovar à mão. A chave privada não expira: quem a tiver pode pedir tokens, por isso fica só no Worker.
 
 1. No GitHub, na conta dona do repositório: **Settings → Developer settings → GitHub Apps → New GitHub App**. Desligue **Webhook → Active** e, em **Repository permissions**, escolha só **Contents: Read and write**. Em "Where can this GitHub App be installed?", deixe **Only on this account**.
-2. Copie o **App ID** e carregue em **Generate a private key**: o GitHub descarrega um ficheiro `.pem`.
+2. Copie o **App ID** e, em **Credentials → Key pairs**, gere uma chave privada (não é o "New secret"): o GitHub descarrega um ficheiro `.pem`.
 3. Em **Install App**, instale-a com **Only select repositories** e escolha só o repositório do site.
 4. Na pasta do site, guarde os dois segredos no Worker:
 

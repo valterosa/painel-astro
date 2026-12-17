@@ -169,11 +169,11 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 **Alta prioridade**
 - [x] `armazem/github.ts`: recusar caminhos fora de `armazem.pastas`, ao gravar **e** ao publicar.
-- [x] Limpeza das mensagens antigas com um Cron Trigger diário (`painel-astro/worker`). Falta ligar na Reis, com a próxima versão do pacote.
-- [x] Receção de formulários no pacote (`painel-astro/formularios`): Turnstile, validação, limites de tamanho e de pedidos. Falta a Reis passar a usá-la.
+- [x] Limpeza das mensagens antigas com um Cron Trigger diário (`painel-astro/worker`). Ligada na Reis desde a v0.5.0; falta confirmar a primeira execução.
+- [x] Receção de formulários no pacote (`painel-astro/formularios`): Turnstile, validação, limites de tamanho e de pedidos. Na Reis desde a v0.5.0; falta ligar o Turnstile.
 
 **Média e baixa prioridade**
-- [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Falta criar a App e ligá-la na Reis, com a próxima versão do pacote.
+- [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Na Reis desde 17/12/2026, testada em produção (v0.6.0).
 - [ ] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site.
 - [ ] Impedir HTML escrito à mão no corpo dos `.md`, porque o Astro deixa-o passar para a página.
 - [ ] Voltar a pedir as chaves do Access quando o `kid` for desconhecido. Hoje uma chave nova pode ser recusada durante uma hora.
