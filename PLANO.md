@@ -1,8 +1,8 @@
 # Painel reutilizável para sites Astro: plano
 
-Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.4.1**.
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.5.0**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
-Última revisão: 16 de dezembro de 2026.
+Última revisão: 17 de dezembro de 2026.
 
 Este ficheiro diz para onde vamos e porquê. Como se instala e configura está no [README.md](README.md). Pedidos, bugs e registo de versões estão no Notion.
 
@@ -13,7 +13,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 1. Núcleo do pacote | Feita (v0.1.0). Reis a usá-lo em produção. |
 | 2. Formulários automáticos | Feita (v0.2.0 e v0.2.1). Menu lateral na v0.3.0. |
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
-| 4A. Segurança e RGPD | Em curso. **Antes de abrir a Reis ao público.** |
+| 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0). **Antes de abrir a Reis ao público.** |
 | 4B. Publicação por item e papéis | Por começar |
 | 4C. Módulo de listagens | Por começar |
 | 4D. Módulo de blog | Por começar |
@@ -58,14 +58,14 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 | Versões | Cada site fixa uma tag; atualizar é um passo consciente |
 | Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe (v0.4.1)
+## 3. O que já existe (v0.5.0)
 
 - **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
 - **Armazém:** GitHub em produção (ramo `painel-rascunho`), ficheiros locais em `astro dev`.
 - **Textos:** editor visual por cima da página publicada (`data-ed`), com verificação no build.
 - **Coleções:** cada coleção do `content.config.ts` dá uma secção com lista e formulário.
 - **Páginas:** blocos, biblioteca, reordenar, ocultar, duplicar, páginas novas, SEO por página, pré-visualização do rascunho em 3 ecrãs e em todas as línguas.
-- **Mensagens:** caixa de entrada em D1, opcional.
+- **Mensagens:** caixa de entrada em D1, opcional, com receção de formulários protegida (Turnstile, limites) e limpeza diária.
 
 **Específico da Reis:** a secção Imóveis (formulário e galeria próprios) vive no `reis-site`. É a base do módulo de listagens (fase 4C).
 
