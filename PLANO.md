@@ -1,6 +1,6 @@
 # Painel reutilizável para sites Astro: plano
 
-Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.8.0**.
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.8.1**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
 Última revisão: 17 de dezembro de 2026.
 
@@ -13,7 +13,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 1. Núcleo do pacote | Feita (v0.1.0). Reis a usá-lo em produção. |
 | 2. Formulários automáticos | Feita (v0.2.0 e v0.2.1). Menu lateral na v0.3.0. |
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
-| 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0), cabeçalhos de segurança (v0.7.0), HTML nos `.md` (v0.8.0). **Antes de abrir a Reis ao público.** |
+| 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0), cabeçalhos de segurança (v0.7.0), HTML nos `.md` (v0.8.0), chaves do Access (v0.8.1). **Antes de abrir a Reis ao público.** |
 | 4B. Publicação por item e papéis | Por começar |
 | 4C. Módulo de listagens | Por começar |
 | 4D. Módulo de blog | Por começar |
@@ -58,7 +58,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 | Versões | Cada site fixa uma tag; atualizar é um passo consciente |
 | Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe (v0.8.0)
+## 3. O que já existe (v0.8.1)
 
 - **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
 - **Armazém:** GitHub em produção (ramo `painel-rascunho`), com GitHub App ou token, ficheiros locais em `astro dev`.
@@ -176,7 +176,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 - [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Na Reis desde 17/12/2026, testada em produção (v0.6.0).
 - [x] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site (`exemplo/public/_headers`). Na Reis desde a v0.7.0.
 - [x] Impedir HTML, scripts e ligações `javascript:` no corpo dos `.md`: passam a texto na build e o painel recusa-os ao guardar. Na Reis desde a v0.8.0, também no formulário dos Imóveis.
-- [x] Voltar a pedir as chaves do Access quando o `kid` for desconhecido, no máximo uma vez por minuto. Antes, uma chave nova podia ser recusada durante uma hora. Feito no pacote; falta sair numa versão e chegar à Reis.
+- [x] Voltar a pedir as chaves do Access quando o `kid` for desconhecido, no máximo uma vez por minuto. Antes, uma chave nova podia ser recusada durante uma hora. No pacote desde a v0.8.1; falta atualizar a Reis.
 - [ ] Testes automáticos do login, das rotas e dos caminhos, a correr em cada versão. A verificação do token do Access já tem; faltam a lista de emails, o middleware, as rotas e os caminhos.
 - [ ] Atualizar as dependências com alertas no `npm audit`.
 
