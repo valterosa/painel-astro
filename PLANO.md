@@ -178,7 +178,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 - [x] Impedir HTML, scripts e ligações `javascript:` no corpo dos `.md`: passam a texto na build e o painel recusa-os ao guardar. Na Reis desde a v0.8.0, também no formulário dos Imóveis.
 - [x] Voltar a pedir as chaves do Access quando o `kid` for desconhecido, no máximo uma vez por minuto. Antes, uma chave nova podia ser recusada durante uma hora. Na Reis desde a v0.8.1.
 - [x] Testes automáticos do login, das rotas e dos caminhos (`npm test`), e do login no runtime da Cloudflare (`npm run test:worker`). Correm no GitHub Actions em cada push e em cada versão.
-- [x] Atualizar as dependências com alertas no `npm audit`: os 4 altos (`ws`) estão resolvidos no pacote e no exemplo; falta atualizar a Reis. Ficam 5 moderados do `css-what`, que vem do `svgo` do Astro e ainda não tem correção compatível. Só corre na build e os sites não usam essa otimização de SVG. Rever quando sair um `svgo` novo.
+- [x] Atualizar as dependências com alertas no `npm audit`: os 4 altos (`ws`) estão resolvidos, também na Reis (v0.8.2). Ficam 5 moderados do `css-what`, que vem do `svgo` do Astro e ainda não tem correção compatível. Só corre na build e os sites não usam essa otimização de SVG. Rever quando sair um `svgo` novo.
 
 **Pronto quando:** os testes passam; gravar ou publicar fora das pastas de conteúdo dá erro; uma mensagem fora do prazo desaparece sem ninguém abrir o painel; e `/painel` continua a pedir login depois de o resto da Reis ficar público.
 
