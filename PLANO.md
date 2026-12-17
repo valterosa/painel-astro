@@ -1,6 +1,6 @@
 # Painel reutilizável para sites Astro: plano
 
-Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.6.0**.
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.7.0**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
 Última revisão: 17 de dezembro de 2026.
 
@@ -13,7 +13,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 1. Núcleo do pacote | Feita (v0.1.0). Reis a usá-lo em produção. |
 | 2. Formulários automáticos | Feita (v0.2.0 e v0.2.1). Menu lateral na v0.3.0. |
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
-| 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0). **Antes de abrir a Reis ao público.** |
+| 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0), cabeçalhos de segurança (v0.7.0). **Antes de abrir a Reis ao público.** |
 | 4B. Publicação por item e papéis | Por começar |
 | 4C. Módulo de listagens | Por começar |
 | 4D. Módulo de blog | Por começar |
@@ -58,7 +58,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 | Versões | Cada site fixa uma tag; atualizar é um passo consciente |
 | Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe (v0.6.0)
+## 3. O que já existe (v0.7.0)
 
 - **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
 - **Armazém:** GitHub em produção (ramo `painel-rascunho`), com GitHub App ou token, ficheiros locais em `astro dev`.
@@ -174,7 +174,7 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 **Média e baixa prioridade**
 - [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Na Reis desde 17/12/2026, testada em produção (v0.6.0).
-- [x] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site (`exemplo/public/_headers`). Testados com uma cópia da Reis; falta sair numa versão e pôr o `_headers` na Reis.
+- [x] Cabeçalhos CSP e `nosniff` no painel; modelo de `_headers` para o site (`exemplo/public/_headers`). Na Reis desde a v0.7.0.
 - [ ] Impedir HTML escrito à mão no corpo dos `.md`, porque o Astro deixa-o passar para a página.
 - [ ] Voltar a pedir as chaves do Access quando o `kid` for desconhecido. Hoje uma chave nova pode ser recusada durante uma hora.
 - [ ] Testes automáticos do login, das rotas e dos caminhos, a correr em cada versão.
