@@ -6,11 +6,13 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 
 ## O que traz
 
-- **Moldura do painel:** menu lateral por grupos, com ícones; barra de topo com o estado do rascunho, **Publicar**, **Descartar**, conta e terminar sessão. Em ecrãs estreitos o menu abre com o botão **Menu**; no editor de textos fica só com os ícones.
+- **Moldura do painel:** menu lateral por grupos, com ícones; barra de topo com o estado do rascunho, **Publicar tudo**, **Descartar tudo**, conta e terminar sessão. Em ecrãs estreitos o menu abre com o botão **Menu**; no editor de textos fica só com os ícones.
 - **Login:** Cloudflare Access. O middleware verifica o JWT (assinatura, AUD, emissor, validade) e, se `PAINEL_EMAILS` estiver definido, confirma também a lista de emails.
 - **Armazém:**
   - em produção, GitHub: cada "Guardar" é um commit no ramo `painel-rascunho` e "Publicar" faz merge no ramo do site;
   - em `astro dev`, modo local: grava diretamente nos ficheiros.
+- **Publicação por item:** cada página ou entrada mostra se está publicada, nova, alterada ou apagada, e publica-se ou descarta-se sozinha. Há um histórico, com reversão.
+- **Papéis:** administrador e editor.
 - **Textos (editor visual):** a página do site aparece numa moldura e escreve-se por cima dos elementos com `data-ed`.
 - **Páginas feitas de blocos (opcional):** cada página é uma lista de blocos que o cliente reordena, esconde, duplica e apaga; também cria páginas novas, com pré-visualização do rascunho em 3 tamanhos de ecrã e em todas as línguas.
 - **Coleções (formulários automáticos):** cada coleção do `content.config.ts` passa a ser uma secção do painel, com lista e formulário, sem código de painel.
@@ -23,7 +25,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 O site tem de usar o adaptador `@astrojs/cloudflare` 14 (`npm install @astrojs/cloudflare@14`). O 15 troca o `wrangler.jsonc` por `cloudflare.config.ts` e o painel ainda não o suporta.
 
 ```bash
-npm install github:valterosa/painel-astro#v0.8.2
+npm install github:valterosa/painel-astro#v0.9.0
 ```
 
 ```js
@@ -65,6 +67,7 @@ Todas as opções estão em [config.d.ts](config.d.ts). A configuração é só 
 | `PAINEL_ACCESS_EQUIPA` | `<equipa>.cloudflareaccess.com` |
 | `PAINEL_ACCESS_AUD` | a AUD tag da aplicação do Access |
 | `PAINEL_EMAILS` | opcional: emails autorizados, separados por vírgula |
+| `PAINEL_ADMINS` | opcional: emails dos administradores, separados por vírgula. As outras pessoas são editoras. Sem esta variável, todas são administradoras |
 | `PAINEL_TURNSTILE_SEGREDO` | o segredo do Turnstile, obrigatório com `mensagens.turnstile` na config |
 
 Sem estas variáveis, o painel só abre em `astro dev`, no próprio computador.
@@ -92,6 +95,63 @@ Entre um comando e o outro o painel dá erro, porque a App está incompleta. O s
 6. Só depois, apague `PAINEL_GITHUB_TOKEN` do Worker, revogue o token no GitHub e apague o ficheiro `.pem` do computador.
 
 Com a App e o token configurados ao mesmo tempo, usa-se a App. Se o ramo do site tiver regras de proteção, a App tem de poder escrever nele. Use uma App por cliente, para que uma chave só abra o site desse cliente. Para trocar a chave, gere outra na App, guarde-a no Worker e apague a antiga.
+
+## Publicar por item
+
+Em **Por publicar** (o número de alterações, no topo) estão todos os itens do rascunho. Cada um publica-se ou descarta-se sozinho, ali, na lista das páginas, no editor ou no formulário da entrada. **Publicar tudo** continua no topo.
+
+Um item é o ficheiro principal (uma página, uma entrada de uma coleção) mais as imagens que ele usa. Publicar um item cria um commit no ramo do site só com esses ficheiros e junta-o depois ao rascunho. O painel avisa e não publica quando:
+
+- o programador mudou o mesmo ficheiro no ramo do site;
+- o site ficava com uma ligação partida: uma referência a uma entrada que ainda não está publicada, uma entrada apagada que ainda é usada, ou duas páginas com o mesmo endereço.
+
+As referências vêm do esquema das coleções. Se o painel não adivinhar a coleção de destino pelo nome do campo, diga-a com a pista `referencia`; sem ela, essa ligação não é verificada.
+
+**Secções próprias do site.** As coleções e as páginas funcionam sem configuração. Numa secção própria, diga que ficheiros formam cada item:
+
+```ts
+itens: {
+  'src/content/imoveis': {
+    rotulo: { pt: 'Imóveis' },
+    url: '/painel/imoveis/{id}',
+    relacionados: [{ pasta: 'src/content/fotografias', campo: 'imovel' }],  // ficheiros com o id do imóvel em `imovel`
+    referencias: { consultor: 'src/content/consultores' },                  // o consultor tem de estar publicado
+  },
+},
+```
+
+Para mostrar o estado e os botões nas páginas dessa secção:
+
+```astro
+---
+import EstadoItem from 'painel-astro/EstadoItem.astro';
+import { itensSeguros } from 'painel-astro/nucleo';
+const itens = await itensSeguros(armazem, estado, lingua);
+---
+<EstadoItem estado={estado} item={itens.find((i) => i.caminho === caminho)} acoes />
+```
+
+Sem `acoes`, mostra só a etiqueta (para as listas, onde a linha já é uma ligação).
+
+**Histórico** (`/painel/historico`): as últimas 30 publicações feitas no painel. Reverter repõe os ficheiros dessa publicação como estavam antes, no site e no rascunho. É recusado se os mesmos ficheiros mudaram depois, se têm alterações por publicar ou se outro conteúdo já depende deles. As alterações feitas diretamente no GitHub não aparecem.
+
+Em `astro dev` não há rascunho, por isso nada disto aparece.
+
+## Papéis
+
+Com `PAINEL_ADMINS` definida, quem não está na lista é **editor**: edita, publica e descarta conteúdos, mas não apaga páginas, não reverte publicações e não mexe no que a config marcar com `soAdmin`:
+
+```ts
+colecoes: {
+  integracoes: { soAdmin: true },                         // a secção inteira
+  definicoes: { campos: { mapa: { soAdmin: true } } },    // só um campo
+},
+```
+
+- Um campo `soAdmin` não aparece ao editor e mantém o valor do ficheiro. Se for obrigatório, aparece ao criar uma entrada nova.
+- **Publicar tudo** e **Descartar tudo** incluem o rascunho inteiro, também o que for `soAdmin`.
+- Um administrador entra mesmo que não esteja em `PAINEL_EMAILS`. Tem sempre de passar pelo Access.
+- Nas secções próprias do site, use `ehAdmin(Astro.locals)` de `painel-astro/nucleo`.
 
 ## Textos das páginas
 
@@ -373,7 +433,7 @@ Para testar em `astro dev`: `curl "http://localhost:4321/cdn-cgi/mf/scheduled?cr
 ## Desenvolver o pacote
 
 ```bash
-npm install && npm test                    # login, middleware, rotas, caminhos e proteção dos .md
+npm install && npm test                    # login, papéis, rotas, publicação por item, caminhos e proteção dos .md
 cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 ```
 

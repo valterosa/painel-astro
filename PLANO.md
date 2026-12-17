@@ -1,6 +1,6 @@
 # Painel reutilizável para sites Astro: plano
 
-Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.8.2**.
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.9.0**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
 Última revisão: 17 de dezembro de 2026.
 
@@ -14,7 +14,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 2. Formulários automáticos | Feita (v0.2.0 e v0.2.1). Menu lateral na v0.3.0. |
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
 | 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0), cabeçalhos de segurança (v0.7.0), HTML nos `.md` (v0.8.0), chaves do Access (v0.8.1), testes automáticos e dependências (v0.8.2). **Antes de abrir a Reis ao público.** |
-| 4B. Publicação por item e papéis | Por começar |
+| 4B. Publicação por item e papéis | Feita no pacote (v0.9.0). Falta instalar e testar na Reis. |
 | 4C. Módulo de listagens | Por começar |
 | 4D. Módulo de blog | Por começar |
 | 4E. Extras | Por começar |
@@ -58,12 +58,13 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 | Versões | Cada site fixa uma tag; atualizar é um passo consciente |
 | Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe (v0.8.2)
+## 3. O que já existe (v0.9.0)
 
 - **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
 - **Armazém:** GitHub em produção (ramo `painel-rascunho`), com GitHub App ou token, ficheiros locais em `astro dev`.
 - **Textos:** editor visual por cima da página publicada (`data-ed`), com verificação no build.
 - **Coleções:** cada coleção do `content.config.ts` dá uma secção com lista e formulário.
+- **Publicação por item:** estado, publicar e descartar cada item, histórico com reversão, e papéis de administrador e editor.
 - **Páginas:** blocos, biblioteca, reordenar, ocultar, duplicar, páginas novas, SEO por página, pré-visualização do rascunho em 3 ecrãs e em todas as línguas.
 - **Mensagens:** caixa de entrada em D1, opcional, com receção de formulários protegida (Turnstile, limites) e limpeza diária.
 
@@ -71,8 +72,6 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 
 ### Limites conhecidos
 
-- Publicar e Descartar mexem em **tudo** o que está no rascunho, não num só item.
-- Quem entra no painel pode fazer tudo; não há papéis.
 - O corpo de um `.md` edita-se numa caixa de texto simples, sem formatação.
 - Nas coleções, objetos e listas de objetos não se editam no formulário (ficam como estão no ficheiro).
 - Os blocos não têm variantes nem campos de vídeo ou de ficheiro.
@@ -137,7 +136,11 @@ O pacote gera as páginas de todas as línguas no build. A pré-visualização �
 - **Publicar** = merge no `main`; a Cloudflare reconstrói o site.
 - **Descartar** = o rascunho volta a ser igual ao publicado.
 
-Na fase 4B, Publicar passa a aceitar um só item: cria um commit no `main` apenas com os ficheiros desse item (o texto e as imagens dele) e depois atualiza o rascunho. Se o mesmo ficheiro mudou entretanto no `main`, avisa e não publica.
+Desde a fase 4B, Publicar e Descartar aceitam também um só item (`nucleo/itens.ts`):
+
+- **Publicar um item** cria um commit no `main` apenas com os ficheiros dele (o texto, as imagens e os relacionados) e junta-o ao rascunho. Se o mesmo ficheiro mudou entretanto no `main`, ou se o site ficava com uma ligação partida, avisa e não publica.
+- **Reverter uma publicação** cria um commit no `main` com os ficheiros como estavam antes dela. Não apaga histórico.
+- O histórico lê-se das mensagens dos commits do `main`; não há outra base de dados.
 
 ### 4.6 Quando os ficheiros deixam de chegar
 
@@ -184,10 +187,12 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 ### Fase 4B: publicação por item e papéis
 
-- [ ] Estado por item na lista: publicado, alterado, novo.
-- [ ] Publicar e descartar só um item (ver §4.5).
-- [ ] Papéis: **administrador** (eu) e **editor** (cliente). O editor não apaga páginas nem mexe nas definições técnicas.
-- [ ] Histórico: ver publicações anteriores e reverter.
+- [x] Estado por item na lista: publicado, alterado, novo, apagado.
+- [x] Publicar e descartar só um item (ver §4.5), também numa página "Por publicar" com tudo o que está no rascunho.
+- [x] Papéis: **administrador** (eu) e **editor** (cliente), pela variável `PAINEL_ADMINS`. O editor não apaga páginas, não reverte nem mexe no que a config marca com `soAdmin`.
+- [x] Histórico: ver publicações anteriores e reverter (só o administrador).
+- [ ] Instalar a v0.9.0 na Reis: `itens` na config para os Imóveis levarem as fotografias, `EstadoItem` na lista e na ficha, e `PAINEL_ADMINS` no Worker.
+- [ ] Testar em produção na Reis: publicar uma casa com uma página a meio, descartar e reverter.
 
 **Pronto quando:** com um artigo a meio e uma casa pronta, o cliente publica a casa e o artigo continua em rascunho.
 
@@ -271,7 +276,7 @@ painel-astro/
   config.js, config.d.ts  # definirPainel, validação e tipos da config
   src/
     middleware.ts         # acesso, origem dos pedidos, cabeçalhos (nucleo/cabecalhos.ts)
-    nucleo/               # acesso, armazém (github, local), coleções, páginas, textos, imagens
+    nucleo/               # acesso, armazém (github, local), itens, coleções, páginas, textos, imagens
     blocos/               # definirBloco, campo.*, RenderBlocos, Imagem, rota das páginas
     textos/               # marca(), textosPagina()
     modulos/mensagens.ts  # módulo opcional (D1)
