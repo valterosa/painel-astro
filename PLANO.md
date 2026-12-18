@@ -67,7 +67,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 - **Listagens:** coleção com galeria, capa, estado, destaque, preço, referência automática, procura e filtros, e componentes base para o site.
 - **Publicação por item:** estado, publicar e descartar cada item, histórico com reversão, e papéis de administrador e editor.
 - **Páginas:** blocos, biblioteca, reordenar, ocultar, duplicar, páginas novas, SEO por página, pré-visualização do rascunho em 3 ecrãs e em todas as línguas.
-- **Utilizadores:** o administrador dá e retira acesso ao painel, com a lista em D1.
+- **Utilizadores:** o administrador dá e retira acesso ao painel, com a lista em D1. Ligado na Reis desde a v0.11.0 (18/12/2026); falta confirmar em produção o login de uma pessoa da lista.
 - **Apagar:** o administrador apaga entradas de qualquer coleção, exceto as que a config protege ou que outro conteúdo usa.
 - **Mensagens:** caixa de entrada em D1, opcional, com receção de formulários protegida (Turnstile, limites) e limpeza diária.
 
