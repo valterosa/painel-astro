@@ -1,0 +1,66 @@
+---
+/*
+ * Fotografias de uma entrada de uma listagem: carregar, ordenar, descrever e apagar. Gravam-se logo, à parte
+ * do formulário. O comportamento está em cliente.ts e a gravação em /painel/api/galeria.
+ */
+import { config, interfacePainel } from '../nucleo/config';
+import { valorCampo } from '../nucleo/formulario';
+import type { Fotografia } from '../nucleo/listagem';
+import { imagemPainel } from '../nucleo/pagina';
+import { nomeLingua } from '../i18n';
+
+interface Props {
+  colecao: string;
+  entrada: string;
+  fotos: readonly Fotografia[];
+}
+
+const { colecao, entrada, fotos } = Astro.props;
+const { lingua, t } = interfacePainel(Astro.locals);
+const outras = config.linguas.conteudo.filter((l) => l !== config.linguas.principal);
+---
+
+<section role="tabpanel" id="tab-fotos" aria-labelledby="sep-fotos" class="cartao" hidden data-fotos data-api="/painel/api/galeria" data-colecao={colecao} data-campo-entrada="entrada" data-entrada={entrada}>
+  <label class="zona-carregar" data-zona>
+    <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden data-escolher />
+    <b>{t('fotos.arraste')}</b>
+    <span>{t('fotos.formatos')}</span>
+  </label>
+  <div class="progresso" data-progresso aria-live="polite"></div>
+  <p class="ajuda">{t('fotos.ajuda')}</p>
+  <div class="fotos" data-lista>
+    {
+      fotos.map((f, i) => (
+        <article class="foto" draggable="true" data-id={f.id}>
+          <div class="imagem">
+            <img src={imagemPainel(f.imagem)} alt="" loading="lazy" />
+            <span class={i === 0 ? 'numero capa' : 'numero'}>{i === 0 ? t('fotos.capa') : i + 1}</span>
+          </div>
+          <div class="corpo">
+            <input type="text" data-alt="alt" value={valorCampo(f.dados, 'alt')} maxlength="300" aria-label={t('fotos.descricao')} />
+            {outras.length > 0 && (
+              <details>
+                <summary>{t('fotos.outrasLinguas')}</summary>
+                {outras.map((l) => (
+                  <input type="text" data-alt={`alt_${l}`} value={valorCampo(f.dados, `alt_${l}`)} maxlength="300" placeholder={nomeLingua(l, lingua)} aria-label={`${t('fotos.descricao')}: ${nomeLingua(l, lingua)}`} />
+                ))}
+              </details>
+            )}
+            <div class="botoes">
+              <span>
+                <button type="button" class="btn btn-pequeno" data-mover="-1" aria-label={t('fotos.paraTras')}>←</button>
+                <button type="button" class="btn btn-pequeno" data-mover="1" aria-label={t('fotos.paraFrente')}>→</button>
+              </span>
+              <button type="button" class="btn btn-pequeno btn-perigo" data-apagar>{t('col.apagar')}</button>
+            </div>
+            <button type="button" class="btn btn-pequeno usar-capa" data-capa>{t('fotos.usarCapa')}</button>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+  <div class="barra-fotos" data-barra hidden>
+    <button type="button" class="btn btn-azul" data-gravar-ordem>{t('fotos.guardar')}</button>
+    <span class="ajuda">{t('fotos.porGuardar')}</span>
+  </div>
+</section>

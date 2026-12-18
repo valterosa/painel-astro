@@ -1,0 +1,111 @@
+---
+/* Um campo do formulário automático (menos as traduções): rótulo, controlo, ajuda e erro. */
+import { rotuloCampo, rotuloOpcao, type Campo } from '../nucleo/colecoes';
+import { interfacePainel } from '../nucleo/config';
+import type { Dados } from '../nucleo/conteudo';
+import { valorCampo } from '../nucleo/formulario';
+import { imagemPainel } from '../nucleo/pagina';
+import { rotulo } from '../i18n';
+
+interface Props {
+  campo: Campo;
+  dados: Dados;
+  erro?: string;
+  /** Caminho da imagem atual. */
+  imagem?: string;
+  opcoes?: { id: string; nome: string }[];
+}
+
+const { campo: c, dados, erro, imagem, opcoes = [] } = Astro.props;
+const { lingua, t } = interfacePainel(Astro.locals);
+const valor = valorCampo(dados, c.nome);
+const texto = (r: Parameters<typeof rotulo>[0]) => (r ? rotulo(r, lingua) : undefined);
+const LARGURAS = { quarto: 'c3', terco: 'c4', meia: 'c6', inteira: 'c12' };
+const largura = c.tipo === 'imagem' ? 'c3' : c.pista.largura ? LARGURAS[c.pista.largura] : c.tipo === 'texto-longo' || c.tipo === 'escolhas' ? 'c12' : 'c6';
+const opcional = !c.obrigatorio && c.tipo !== 'booleano' && c.tipo !== 'imagem';
+const ligada = (dados[c.nome] ?? c.padrao) === true;
+const src = imagem ? `${imagemPainel(imagem)}&v=${Date.now()}` : '';
+const teclado = ({ numero: c.pista.inteiro ? 'numeric' : 'decimal', email: 'email', telefone: 'tel', url: 'url' } as const)[c.tipo as 'numero'];
+const ajudaDentro = c.tipo === 'booleano' && c.pista.ajuda;
+---
+
+<div class:list={['campo', largura, erro && 'com-erro']}>
+  {
+    c.tipo === 'booleano' ? (
+      ajudaDentro ? (
+        <label class="interruptor">
+          <input type="checkbox" name={c.nome} checked={ligada} />
+          <div>
+            <b>{rotuloCampo(c, lingua)}</b>
+            <span>{texto(c.pista.ajuda)}</span>
+          </div>
+        </label>
+      ) : (
+        <label class="caixa">
+          <input type="checkbox" name={c.nome} checked={ligada} />
+          {rotuloCampo(c, lingua)}
+        </label>
+      )
+    ) : c.tipo === 'escolhas' || c.tipo === 'imagem' ? (
+      <span class="rotulo">{rotuloCampo(c, lingua)}</span>
+    ) : (
+      <label for={c.nome}>
+        {rotuloCampo(c, lingua)}
+        {opcional && <span class="opcional"> {t('col.opcional')}</span>}
+        {c.tipo === 'lista' && <span class="opcional"> {t('col.umaPorLinha')}</span>}
+      </label>
+    )
+  }
+  {
+    c.tipo === 'imagem' && (
+      <div class="foto-consultor" data-foto-unica>
+        <img src={src || undefined} alt="" data-previsao hidden={!src} />
+        <div class="sem-foto" data-previsao-vazia hidden={Boolean(src)}>
+          {t('col.semImagem')}
+        </div>
+        <label class="btn btn-pequeno">
+          {src ? t('col.mudarImagem') : t('col.escolherImagem')}
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-escolher-foto />
+        </label>
+        <input type="hidden" name={`${c.nome}__base64`} data-foto-base64 />
+      </div>
+    )
+  }
+  {c.tipo === 'texto-longo' && <textarea id={c.nome} name={c.nome} class="alto" placeholder={texto(c.pista.exemplo)}>{valor}</textarea>}
+  {c.tipo === 'lista' && <textarea id={c.nome} name={c.nome} placeholder={texto(c.pista.exemplo)}>{valor}</textarea>}
+  {
+    (c.tipo === 'escolha' || c.tipo === 'referencia') && (
+      <select id={c.nome} name={c.nome}>
+        <option value="">{c.obrigatorio ? t('col.escolher') : t('col.nenhum')}</option>
+        {(c.tipo === 'referencia' ? opcoes : c.opcoes.map((o) => ({ id: o, nome: rotuloOpcao(c, o, lingua) }))).map((o) => (
+          <option value={o.id} selected={valor === o.id}>
+            {o.nome}
+          </option>
+        ))}
+      </select>
+    )
+  }
+  {
+    c.tipo === 'escolhas' && (
+      <div class="caixas">
+        {c.opcoes.map((o) => (
+          <label class="caixa">
+            <input type="checkbox" name={c.nome} value={o} checked={Array.isArray(dados[c.nome]) && (dados[c.nome] as unknown[]).includes(o)} />
+            {rotuloOpcao(c, o, lingua)}
+          </label>
+        ))}
+      </div>
+    )
+  }
+  {c.tipo === 'data' && <input id={c.nome} name={c.nome} type="date" value={valor.slice(0, 10)} />}
+  {
+    ['texto', 'numero', 'email', 'telefone', 'url'].includes(c.tipo) && (
+      <div class={c.pista.unidade ? 'prefixo' : undefined}>
+        <input id={c.nome} name={c.nome} type="text" value={valor} placeholder={texto(c.pista.exemplo)} inputmode={teclado} maxlength={c.pista.maximo} />
+        {c.pista.unidade && <span>{c.pista.unidade}</span>}
+      </div>
+    )
+  }
+  {c.pista.ajuda && !ajudaDentro && <p class="ajuda">{texto(c.pista.ajuda)}</p>}
+  {erro && <span class="erro">{erro}</span>}
+</div>

@@ -24,6 +24,21 @@ export const config = definirPainel({
     equipa: { caminho: '/painel/equipa', campos: { nif: { soAdmin: true }, bio: { soAdmin: true } } },
     artigos: { campos: { autor: { referencia: 'equipa' } } },
     tecnica: { soAdmin: true },
+    barcos: {
+      idDe: ['nome', 'porto'],
+      apagar: true,
+      campos: { preco: { inteiro: true, minimo: 1 }, extras: { tipo: 'escolhas', opcoes: { vela: { pt: 'Vela', en: 'Sail' }, motor: 'Motor' } }, estado: { opcoes: { vendido: { pt: 'Vendido', en: 'Sold' } } }, matricula: { limpar: 'maiusculas' } },
+      listagem: {
+        galeria: { colecao: 'fotos_barcos', campo: 'barco' },
+        referencia: { campo: 'referencia', prefixo: 'B-', algarismos: 3 },
+        data: 'entrada',
+        visivel: 'visivel',
+        destaque: 'destaque',
+        estado: { campo: 'estado' },
+        preco: { campo: 'preco' },
+        filtros: ['porto', 'estado', 'destaque'],
+      },
+    },
   },
   itens: {
     'src/content/casas': {
@@ -43,6 +58,15 @@ const ESQUEMAS = {
   equipa: { type: 'object', properties: { nome: texto, foto: texto, nif: texto, bio: texto, bio_en: texto }, required: ['nome', 'nif'] },
   artigos: { type: 'object', properties: { titulo: texto, autor: { anyOf: [texto, { type: 'object', properties: { id: texto, collection: texto } }] } }, required: ['titulo'] },
   tecnica: { type: 'object', properties: { chave: texto } },
+  barcos: {
+    type: 'object',
+    properties: {
+      nome: texto, porto: texto, referencia: texto, entrada: { type: 'string', format: 'date-time' }, preco: { type: 'number' }, matricula: texto,
+      extras: { type: 'array', items: texto, default: [] }, estado: { type: 'string', enum: ['reservado', 'vendido'] },
+      visivel: { type: 'boolean', default: true }, destaque: { type: 'boolean', default: false },
+    },
+    required: ['nome', 'porto', 'referencia', 'entrada'],
+  },
 };
 const MODULOS = {
   'astro:middleware': 'export const defineMiddleware = (f) => f;',

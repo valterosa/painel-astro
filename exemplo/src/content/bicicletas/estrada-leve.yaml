@@ -1,0 +1,12 @@
+referencia: "BIC-0003"
+entrada: "2026-12-01"
+modelo: "Estrada Leve"
+modelo_en: "Light Road"
+tipo: "estrada"
+quadro: "S"
+peso: 8.2
+equipamento: []
+descricao: "Quadro de carbono, para treinos longos."
+descricao_en: "Carbon frame, for long rides."
+visivel: true
+destaque: false

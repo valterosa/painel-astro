@@ -3,19 +3,20 @@
 import Painel from '../../ui/Painel.astro';
 import EstadoItem from '../../ui/EstadoItem.astro';
 import FormColecao from '../../ui/FormColecao.astro';
+import Galeria from '../../ui/Galeria.astro';
 import { ErroArmazem, obterArmazem } from '../../nucleo/armazem';
 import {
   alteracoesApagar,
   alteracoesEntrada,
   caminhoImagem,
   colecaoDoPedido,
-  colecoes,
   formatoNovo,
   idDoUrl,
   idNovo,
   idValido,
   lerColecao,
   lerFormulario,
+  opcoesReferencias,
   paraPapel,
   pastaDe,
   rotuloColecao,
@@ -27,6 +28,7 @@ import {
 import { ehAdmin, interfacePainel } from '../../nucleo/config';
 import { itensSeguros } from '../../nucleo/itens';
 import type { Dados } from '../../nucleo/conteudo';
+import { alteracoesApagarFotos, lerFotografias, ligado, valoresDoPainel } from '../../nucleo/listagem';
 import type { Erros } from '../../nucleo/formulario';
 import { avisoDoUrl, comAviso, estadoSeguro } from '../../nucleo/pagina';
 import { rotulo } from '../../i18n';
@@ -57,16 +59,7 @@ const pastas = [...new Set(entradas.map((e) => pastaDe(e.id)).filter(Boolean))].
 let pastaEscolhida = Astro.url.searchParams.get('pasta') ?? pastas[0] ?? '';
 
 // Opções das referências (ex.: consultor → coleção consultores).
-const referencias: Record<string, { id: string; nome: string }[]> = {};
-for (const campo of colecao.campos.filter((c) => c.tipo === 'referencia' && c.referencia)) {
-  const outra = colecoes().find((c) => c.nome === campo.referencia);
-  if (!outra) continue;
-  const lidas = await lerColecao(armazem, outra);
-  referencias[campo.nome] = lidas.entradas.map((e) => ({
-    id: e.id,
-    nome: (lidas.colecao.titulo ? valorResumo(lidas.colecao, e, lidas.colecao.titulo) : '') || e.id,
-  }));
-}
+const referencias = await opcoesReferencias(armazem, colecao);
 
 const lista = colecao.unico ? null : colecao.caminho;
 const destino = (entrada: string) => (colecao.unico ? colecao.caminho : urlEntrada(colecao, entrada));
@@ -78,6 +71,7 @@ let aviso = avisoDoUrl(Astro.url, lingua);
 if (aviso && Astro.url.searchParams.get('aviso') === 'entrada-criada' && colecao.pistas.criado) {
   aviso = { tipo: 'ok', texto: rotulo(colecao.pistas.criado, lingua) };
 }
+const listagem = colecao.pistas.listagem;
 const nomeColecao = rotuloColecao(colecao, lingua);
 const autor = Astro.locals.painel?.email ?? '';
 
@@ -86,7 +80,8 @@ if (Astro.request.method === 'POST') {
   try {
     if (form.get('__acao') === 'apagar') {
       if (!colecao.apagar || !atual) return new Response(null, { status: 403 });
-      await armazem.gravar(alteracoesApagar(completa, atual), `${nomeColecao}: apagar ${id}`, autor);
+      const fotos = await lerFotografias(armazem, completa, id);
+      await armazem.gravar([...alteracoesApagar(completa, atual), ...alteracoesApagarFotos(completa, id, fotos)], `${nomeColecao}: apagar ${id}`, autor);
       return Astro.redirect(comAviso(colecao.caminho, 'entrada-apagada'), 303);
     }
     const r = lerFormulario(colecao, form, lingua, { atual, opcoesReferencias: Object.fromEntries(Object.entries(referencias).map(([k, v]) => [k, v.map((o) => o.id)])), temCorpo });
@@ -99,9 +94,9 @@ if (Astro.request.method === 'POST') {
     erros = r.erros;
     if (Object.keys(erros).length === 0) {
       const destinoId = novo ? idNovo(colecao, entradas, pastaEscolhida, r.valores) : id;
-      const alteracoes = alteracoesEntrada(colecao, destinoId, atual, atual?.formato ?? formatoNovo(entradas), r);
+      const alteracoes = alteracoesEntrada(colecao, destinoId, atual, atual?.formato ?? formatoNovo(entradas), novo ? { ...r, valores: { ...r.valores, ...valoresDoPainel(colecao, entradas) } } : r);
       if (alteracoes.length > 0) await armazem.gravar(alteracoes, `${nomeColecao}: ${novo ? 'criar' : 'editar'} ${destinoId}`, autor);
-      return Astro.redirect(comAviso(destino(destinoId), novo ? 'entrada-criada' : 'guardado'), 303);
+      return Astro.redirect(comAviso(destino(destinoId), novo ? 'entrada-criada' : 'guardado') + (novo && listagem?.galeria ? '#fotos' : ''), 303);
     }
   } catch (e) {
     console.error('[painel] coleção', colecao.nome, e);
@@ -120,18 +115,23 @@ const titulo = colecao.unico
       ? rotulo(colecao.pistas.novo, lingua)
       : `${nomeColecao}: ${t('col.novo').toLowerCase()}`
     : nomeEntrada || id;
-const noSite = novo ? null : urlNoSite(colecao, id);
+const referencia = atual && listagem?.referencia ? valorResumo(colecao, atual, listagem.referencia.campo) : '';
+const item = atual ? itens.find((i) => i.caminho === atual.caminho) : undefined;
+// Sem ligação para o que ainda não está no site: por publicar pela primeira vez, ou escondido.
+const escondida = !!listagem?.visivel && !ligado(colecao, atual?.dados ?? {}, listagem.visivel);
+const noSite = novo || escondida || item?.tipo === 'novo' ? null : urlNoSite(colecao, id);
+const fotos = atual && listagem?.galeria ? await lerFotografias(armazem, colecao, id) : undefined;
 ---
 
 <Painel titulo={titulo} estado={estado} aviso={aviso}>
   <div class="cabecalho">
     <div>
-      {lista && <div class="migalhas"><a href={lista}>{nomeColecao}</a> /</div>}
+      {lista && <div class="migalhas"><a href={lista}>{nomeColecao}</a> / {referencia}</div>}
       <h1>{titulo}</h1>
       {colecao.unico && colecao.pistas.descricao && <p>{rotulo(colecao.pistas.descricao, lingua)}</p>}
     </div>
     <div class="cabecalho-acoes">
-      {atual && <EstadoItem estado={estado} item={itens.find((i) => i.caminho === atual.caminho)} acoes />}
+      {atual && <EstadoItem estado={estado} item={item} acoes />}
       {
         noSite && (
           <a class="btn" href={noSite} target="_blank" rel="noopener">
@@ -152,7 +152,11 @@ const noSite = novo ? null : urlNoSite(colecao, id);
     pastaEscolhida={pastaEscolhida}
     referencias={referencias}
     cancelar={lista}
-  />
+    fotos={fotos?.length}
+    nota={novo && listagem?.galeria ? t('lst.depoisFotos') : undefined}
+  >
+    {fotos && <Galeria colecao={colecao.nome} entrada={id} fotos={fotos} />}
+  </FormColecao>
   {
     colecao.apagar && atual && (
       <form method="post" class="apagar-entrada" data-confirmar={t('col.apagarConfirmar', { nome: nomeEntrada || id })}>

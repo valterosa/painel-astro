@@ -6,10 +6,12 @@
 import Painel from '../../ui/Painel.astro';
 import EstadoItem from '../../ui/EstadoItem.astro';
 import ListaItens from '../../ui/ListaItens.astro';
+import ListaListagem from '../../ui/ListaListagem.astro';
 import { obterArmazem } from '../../nucleo/armazem';
-import { caminhoImagem, colecaoDoPedido, lerColecao, pastaDe, rotuloColecao, urlEntrada, valorResumo } from '../../nucleo/colecoes';
+import { caminhoImagem, colecaoDoPedido, lerColecao, opcoesReferencias, pastaDe, rotuloColecao, urlEntrada, valorResumo } from '../../nucleo/colecoes';
 import { config, ehAdmin, interfacePainel } from '../../nucleo/config';
 import { itensSeguros } from '../../nucleo/itens';
+import { lerFotografias, ligado } from '../../nucleo/listagem';
 import { avisoDoUrl, estadoSeguro, imagemPainel } from '../../nucleo/pagina';
 import { nomeLingua, rotulo } from '../../i18n';
 
@@ -25,6 +27,10 @@ const armazem = obterArmazem(Astro.url);
 const [{ colecao, entradas }, estado] = await Promise.all([lerColecao(armazem, base), estadoSeguro(armazem)]);
 const itens = (await itensSeguros(armazem, estado, lingua)).filter((i) => i.caminho.startsWith(`${colecao.pasta}/`));
 const apagados = itens.filter((i) => i.tipo === 'apagado');
+const listagem = colecao.pistas.listagem;
+const [fotos, referencias] = listagem ? await Promise.all([lerFotografias(armazem, colecao), opcoesReferencias(armazem, colecao)]) : [[], {}];
+const visivel = listagem?.visivel;
+const visiveis = entradas.filter((e) => ligado(colecao, e.dados, visivel)).length;
 const titulo = rotuloColecao(colecao, lingua);
 const resumo = colecao.pistas.resumo ?? [];
 // Subpastas por língua: a principal primeiro, depois pela ordem das línguas do site.
@@ -39,12 +45,14 @@ const textoNovo = colecao.pistas.novo ? rotulo(colecao.pistas.novo, lingua) : t(
     <div>
       <h1>{titulo}</h1>
       {colecao.pistas.descricao && <p>{rotulo(colecao.pistas.descricao, lingua)}</p>}
+      {listagem && <p>{t('lst.total', { n: entradas.length })}{visivel && ` · ${t('lst.visiveis', { n: visiveis })}`}</p>}
     </div>
     <a class="btn btn-azul" href={`${colecao.caminho}/novo`}>+ {textoNovo}</a>
   </div>
   {entradas.length === 0 && <p class="ajuda">{t('col.vazia')}</p>}
+  {listagem && entradas.length > 0 && <ListaListagem {...{ colecao, entradas, fotos, referencias, estado, itens }} />}
   {
-    grupos.map((g) => (
+    !listagem && grupos.map((g) => (
       <>
         {g && <h2 class="grupo-colecao">{nomeGrupo(g)}</h2>}
         <div class="pessoas">

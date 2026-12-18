@@ -1,0 +1,15 @@
+referencia: "BIC-0001"
+entrada: "2026-10-02"
+modelo: "Urbana Clássica"
+modelo_en: "Classic City"
+tipo: "cidade"
+quadro: "M"
+peso: 13.5
+preco: 240
+equipamento:
+  - "luzes"
+  - "cesto"
+descricao: "Revista e pronta a andar.\n\nCesto e luzes incluídos."
+descricao_en: "Serviced and ready to ride.\n\nBasket and lights included."
+visivel: true
+destaque: true

@@ -12,5 +12,6 @@ export * from './markdown';
 export * from './pagina';
 export * from './datas';
 export * from './imagens';
+export { formatarPreco } from './listagem';
 export { config, ehAdmin, interfacePainel, SUFIXOS } from './config';
 export { t, tradutor, rotulo, nomeLingua, type LinguaPainel, type Rotulo, type ChaveTexto } from '../i18n';

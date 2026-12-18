@@ -1,0 +1,11 @@
+---
+import type { PropsBloco } from 'painel-astro/blocos';
+import Listagem from 'painel-astro/Listagem.astro';
+
+type Props = PropsBloco;
+const { v, m, lang } = Astro.props;
+---
+<section>
+  <h1 {...m('titulo')}>{v('titulo')}</h1>
+  <Listagem colecao="bicicletas" lang={lang} titulo="h2" />
+</section>

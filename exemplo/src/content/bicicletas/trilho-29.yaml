@@ -1,0 +1,15 @@
+referencia: "BIC-0002"
+entrada: "2026-11-14"
+modelo: "Trilho 29"
+modelo_en: "Trail 29"
+tipo: "montanha"
+quadro: "L"
+peso: 12.8
+preco: 690
+equipamento:
+  - "suspensao"
+descricao: "Suspensão dianteira e travões de disco."
+descricao_en: "Front suspension and disc brakes."
+situacao: "reservada"
+visivel: true
+destaque: false

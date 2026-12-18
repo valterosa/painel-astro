@@ -1,0 +1,85 @@
+---
+/*
+ * Filtros de uma listagem. Filtram no browser os elementos [data-item] do mesmo [data-listagem] e ficam no
+ * endereço (?marca=x), para se poder partilhar. Sem JavaScript não aparecem, e a lista mostra tudo.
+ */
+import { frase, type Filtro, type Traduzir } from './index';
+
+interface Props {
+  filtros: readonly Filtro[];
+  lang: string;
+  traduzir?: Traduzir;
+}
+
+const { filtros, lang, traduzir } = Astro.props;
+const todos = frase('lst.todos', lang, traduzir);
+---
+
+{
+  filtros.length > 0 && (
+    <form class="pl-filtros" data-filtros data-mostra={frase('lst.mostra', lang, traduzir, { n: '%n', total: '%total' })} hidden>
+      {filtros.map((f) => (
+        <label>
+          <span>{f.nome}</span>
+          <select name={f.campo}>
+            <option value="">{todos}</option>
+            {f.opcoes.map((o) => <option value={o.valor}>{o.nome}</option>)}
+          </select>
+        </label>
+      ))}
+      <button type="reset" data-limpar hidden>{frase('lst.limpar', lang, traduzir)}</button>
+      <p class="pl-conta" data-conta role="status"></p>
+    </form>
+  )
+}
+
+<style is:global>
+  :where(.pl-filtros:not([hidden])) { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin: 0 0 1.5rem; }
+  :where(.pl-filtros label) { display: grid; gap: 0.25rem; }
+  :where(.pl-filtros select, .pl-filtros button) { font: inherit; padding: 0.5rem; min-height: 2.75rem; }
+  :where(.pl-conta) { margin: 0 0 0.6rem; }
+</style>
+
+<script>
+  function ligar() {
+    for (const form of document.querySelectorAll<HTMLFormElement>('[data-listagem] form[data-filtros]')) {
+      if (!form.hidden) continue;
+      const raiz = form.closest('[data-listagem]') as HTMLElement;
+      const itens = [...raiz.querySelectorAll<HTMLElement>('[data-item]')].map((el) => ({ el, valores: JSON.parse(el.dataset.item || '{}') as Record<string, string[]> }));
+      const campos = [...form.querySelectorAll('select')];
+      const conta = form.querySelector<HTMLElement>('[data-conta]');
+      const limpar = form.querySelector<HTMLElement>('[data-limpar]');
+      const vazio = raiz.querySelector<HTMLElement>('[data-vazio]');
+      const filtrar = (guardar: boolean) => {
+        const ativos = campos.filter((c) => c.value);
+        let n = 0;
+        for (const { el, valores } of itens) {
+          const passa = ativos.every((c) => valores[c.name]?.includes(c.value));
+          el.hidden = !passa;
+          if (passa) n++;
+        }
+        if (conta) conta.textContent = ativos.length ? (form.dataset.mostra ?? '').replace('%n', String(n)).replace('%total', String(itens.length)) : '';
+        if (limpar) limpar.hidden = ativos.length === 0;
+        if (vazio) vazio.hidden = n > 0;
+        if (!guardar) return;
+        const url = new URL(location.href);
+        for (const c of campos) c.value ? url.searchParams.set(c.name, c.value) : url.searchParams.delete(c.name);
+        history.replaceState(history.state, '', url);
+      };
+      const endereco = new URL(location.href).searchParams;
+      for (const c of campos) {
+        const v = endereco.get(c.name);
+        if (v && [...c.options].some((o) => o.value === v)) c.value = v;
+      }
+      form.addEventListener('change', () => filtrar(true));
+      form.addEventListener('submit', (e) => e.preventDefault());
+      // O reset limpa os campos só depois do evento.
+      form.addEventListener('reset', () => setTimeout(() => filtrar(true)));
+      form.hidden = false;
+      filtrar(false);
+    }
+  }
+  ligar();
+  // Sites com <ClientRouter />.
+  document.addEventListener('astro:page-load', ligar);
+</script>

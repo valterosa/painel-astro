@@ -1,0 +1,5 @@
+bicicleta: "estrada-leve"
+ordem: 1
+imagem: "../../../assets/bicicletas/estrada-leve/01.jpg"
+alt: "Estrada Leve, vista de lado"
+alt_en: "Light Road, side view"

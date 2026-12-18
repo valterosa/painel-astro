@@ -28,13 +28,26 @@ export interface GrupoMenu {
 /** Pistas para um campo de uma coleção (o resto vem do esquema do Astro). */
 export interface PistaCampo {
   /** Como se edita. Por omissão vem do esquema (texto, número, caixa, lista, data, escolha). */
-  tipo?: 'texto' | 'texto-longo' | 'numero' | 'booleano' | 'data' | 'escolha' | 'lista' | 'imagem' | 'referencia' | 'email' | 'telefone' | 'url' | 'oculto';
+  tipo?: 'texto' | 'texto-longo' | 'numero' | 'booleano' | 'data' | 'escolha' | 'escolhas' | 'lista' | 'imagem' | 'referencia' | 'email' | 'telefone' | 'url' | 'oculto';
   rotulo?: Rotulo;
   ajuda?: Rotulo;
   /** Texto de exemplo dentro do campo vazio. */
   exemplo?: Rotulo;
-  /** Ocupa meia linha ou a linha inteira. */
-  largura?: 'meia' | 'inteira';
+  /** Parte da linha que o campo ocupa. */
+  largura?: 'quarto' | 'terco' | 'meia' | 'inteira';
+  /**
+   * Nome de cada opção no painel (ex.: { vendido: { pt: 'Vendido' } }). Num `z.array(z.string())` com
+   * tipo 'escolhas', é também a lista das opções (pode ser só uma lista de valores).
+   */
+  opcoes?: readonly string[] | Record<string, Rotulo>;
+  /** Número: unidade mostrada no fim do campo (ex.: "€", "m²"). */
+  unidade?: string;
+  /** Número: só inteiros. "150.000" e "150 000" contam como 150000. */
+  inteiro?: boolean;
+  /** Número: o menor valor aceite. */
+  minimo?: number;
+  /** Texto: número máximo de letras que o campo deixa escrever. */
+  maximo?: number;
   /** Imagens: pasta onde ficam as novas (por omissão src/assets/<coleção>). O ficheiro chama-se <id>.<ext>. */
   pasta?: string;
   /** Telefone: indicativo acrescentado aos números sem indicativo (ex.: "+351"). */
@@ -43,8 +56,8 @@ export interface PistaCampo {
   padrao?: string;
   /** Mensagem quando o valor não é aceite. */
   erro?: Rotulo;
-  /** Antes de validar: tirar os espaços ou passar a minúsculas. */
-  limpar?: 'espacos' | 'minusculas';
+  /** Antes de validar: tirar os espaços, ou passar a minúsculas ou a maiúsculas. */
+  limpar?: 'espacos' | 'minusculas' | 'maiusculas';
   /** Se ficar vazio, usar as primeiras `palavras` de outro campo (ex.: nome curto a partir do nome). */
   seVazio?: { campo: string; palavras?: number };
   /** Só o administrador vê e muda este campo. O editor continua a guardar os outros. */
@@ -73,8 +86,8 @@ export interface PistaColecao {
   miniatura?: string;
   /** Campo numérico que ordena a lista (por omissão "ordem", se existir). */
   ordem?: string;
-  /** O id (nome do ficheiro) de uma entrada nova vem deste campo; depois nunca muda. */
-  idDe?: string;
+  /** O id (nome do ficheiro) de uma entrada nova vem deste campo, ou de vários juntos; depois nunca muda. */
+  idDe?: string | string[];
   /** Endereço da entrada no site, com {id} (ex.: "/equipa/{id}"). */
   verNoSite?: string;
   /** Só o administrador abre, muda e publica esta secção (ver PAINEL_ADMINS no README). */
@@ -88,8 +101,41 @@ export interface PistaColecao {
   /** Pasta dos ficheiros (por omissão src/content/<coleção>). */
   pasta?: string;
   /** Rótulo do texto principal dos ficheiros .md. */
-  corpo?: { rotulo?: Rotulo; ajuda?: Rotulo };
+  corpo?: { rotulo?: Rotulo; ajuda?: Rotulo; exemplo?: Rotulo };
   campos?: Record<string, PistaCampo>;
+  /** Partes do formulário, com título e pela ordem dos campos ("corpo" = texto do .md). Os campos que faltarem ficam no fim. */
+  seccoes?: { titulo: Rotulo; campos: string[] }[];
+  /** A coleção é uma listagem (casas, bicicletas, máquinas…): galeria, estado, destaque, procura e filtros. */
+  listagem?: ConfigListagem;
+}
+
+/** Módulo de listagens. Tudo é opcional; cada campo é um campo do esquema da coleção. */
+export interface ConfigListagem {
+  /** Fotografias de cada entrada: uma coleção com um ficheiro por fotografia. A primeira é a capa. */
+  galeria?: {
+    /** Coleção das fotografias, em src/content/<colecao>/<entrada>/NN.yaml. Sai do menu: edita-se dentro de cada entrada. */
+    colecao: string;
+    /** Campo com o id da entrada (ex.: "imovel"). */
+    campo: string;
+    /** Pasta das imagens (por omissão src/assets/<coleção da listagem>). Cada entrada tem a sua subpasta. */
+    pasta?: string;
+  };
+  /** Referência dada pelo painel a uma entrada nova (ex.: RLS-0007). Não se edita. */
+  referencia?: { campo: string; prefixo?: string; algarismos?: number };
+  /** Campo com o dia em que a entrada foi criada, preenchido pelo painel. Não se edita. */
+  data?: string;
+  /** Caixa que mostra ou esconde a entrada no site. */
+  visivel?: string;
+  /** Caixa que põe a entrada em destaque. */
+  destaque?: string;
+  /** Estado da entrada (ex.: reservado, vendido): um z.enum. Os nomes vêm de campos.<campo>.opcoes. */
+  estado?: { campo: string; /** Nome de quando está vazio (por omissão "Disponível"). */ vazio?: Rotulo; cores?: Record<string, 'verde' | 'ouro' | 'vermelho' | 'cinza'> };
+  /** Preço, mostrado na lista. */
+  preco?: { campo: string; /** Texto de quando está vazio (por omissão "Sob consulta"). */ vazio?: Rotulo; moeda?: string };
+  /** Campos onde a procura do painel procura (por omissão o título, a referência e os do `resumo`). */
+  procura?: string[];
+  /** Campos com um filtro na lista do painel, e nos filtros do site. */
+  filtros?: string[];
 }
 
 /** Uma secção própria do site: que ficheiros formam cada item, para o publicar sozinho. */

@@ -1,0 +1,13 @@
+---
+import FichaListagem from 'painel-astro/FichaListagem.astro';
+import { caminhosListagem, lerListagem } from 'painel-astro/listagens';
+import Moldura from '../../blocos/Moldura.astro';
+
+export const getStaticPaths = () => caminhosListagem('bicicletas');
+
+const lang = 'pt';
+const item = (await lerListagem('bicicletas', lang)).itens.find((i) => i.id === Astro.params.id)!;
+---
+<Moldura id="bicicleta" dados={{ seo_titulo: item.titulo, _caminho: `/bicicletas/${item.id}` }} lang={lang} previsualizacao={false}>
+  <FichaListagem item={item} campos={['tipo', 'quadro', 'peso', 'equipamento']} textos={['descricao']} />
+</Moldura>

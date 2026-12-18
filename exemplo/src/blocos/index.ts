@@ -26,6 +26,15 @@ export default [
     exemplo: { titulo: 'A nossa equipa' },
   }),
   definirBloco({
+    tipo: 'bicicletas',
+    nome: { pt: 'Lista de bicicletas', en: 'Bike list' },
+    descricao: { pt: 'As bicicletas visíveis (painel → Bicicletas), com filtros.', en: 'The visible bikes (dashboard → Bikes), with filters.' },
+    icone: 'lista',
+    componente: () => import('./Bicicletas.astro'),
+    campos: { titulo: campo.texto({ traduzivel: true, obrigatorio: true, rotulo: { pt: 'Título', en: 'Title' } }) },
+    exemplo: { titulo: 'Bicicletas' },
+  }),
+  definirBloco({
     tipo: 'contacto',
     nome: { pt: 'Formulário de contacto', en: 'Contact form' },
     descricao: { pt: 'As respostas aparecem em Mensagens.', en: 'Replies appear in Messages.' },

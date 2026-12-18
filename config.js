@@ -13,7 +13,7 @@ import { ICONES } from './src/ui/icones.js';
 
 const MODULOS = new Set(['textos', 'mensagens', 'paginas']);
 const NOME_COLECAO = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
-const TIPOS_CAMPO = new Set(['texto', 'texto-longo', 'numero', 'booleano', 'data', 'escolha', 'lista', 'imagem', 'referencia', 'email', 'telefone', 'url', 'oculto']);
+const TIPOS_CAMPO = new Set(['texto', 'texto-longo', 'numero', 'booleano', 'data', 'escolha', 'escolhas', 'lista', 'imagem', 'referencia', 'email', 'telefone', 'url', 'oculto']);
 
 /** @param {import('./config').ConfigPainel} entrada @returns {import('./config').ConfigCompleta} */
 export function definirPainel(entrada) {
@@ -64,7 +64,7 @@ export function definirPainel(entrada) {
   }
 
   const colecoes = lerColecoes(entrada.colecoes, erro);
-  const itens = lerItens(entrada.itens, erro);
+  const itens = juntarGalerias(lerItens(entrada.itens, erro), colecoes);
 
   // Páginas feitas de blocos (painel → Páginas). Os caminhos são relativos à raiz do site.
   const paginas = entrada.paginas
@@ -154,6 +154,20 @@ function lerItens(entrada, erro) {
   return entrada ?? {};
 }
 
+/** As fotografias de uma listagem publicam-se com a entrada a que pertencem. */
+function juntarGalerias(itens, colecoes) {
+  const saida = { ...itens };
+  for (const [nome, c] of Object.entries(colecoes.definidas)) {
+    if (!c.listagem?.galeria) continue;
+    const pasta = c.pasta ?? `src/content/${nome}`;
+    const { colecao, campo } = c.listagem.galeria;
+    const fotos = { pasta: `src/content/${colecao}`, campo };
+    const outros = (saida[pasta]?.relacionados ?? []).filter((r) => r.pasta !== fotos.pasta);
+    saida[pasta] = { ...saida[pasta], relacionados: [...outros, fotos] };
+  }
+  return saida;
+}
+
 /* ---------- coleções (formulários automáticos) ---------- */
 
 /** Pistas das coleções: só o que o esquema do Astro não diz. Ver config.d.ts. */
@@ -162,6 +176,7 @@ function lerColecoes(entrada, erro) {
   if (!Array.isArray(excluir)) erro('colecoes.excluir tem de ser uma lista de nomes');
   const caminhos = new Set();
   const definidas = {};
+  const galerias = [];
   for (const [nome, c] of Object.entries(porNome)) {
     const onde = `colecoes.${nome}`;
     if (!NOME_COLECAO.test(nome)) erro(`${onde}: nome de coleção inválido`);
@@ -190,13 +205,38 @@ function lerColecoes(entrada, erro) {
         }
       }
       if (p.pasta !== undefined && !/^src\/[^.]+[^/]$/.test(p.pasta)) erro(`${ondeCampo}.pasta tem de começar por src/ (sem / no fim)`);
-      if (p.limpar !== undefined && !['espacos', 'minusculas'].includes(p.limpar)) erro(`${ondeCampo}.limpar é "espacos" ou "minusculas"`);
-      if (p.largura !== undefined && !['meia', 'inteira'].includes(p.largura)) erro(`${ondeCampo}.largura é "meia" ou "inteira"`);
+      if (p.limpar !== undefined && !['espacos', 'minusculas', 'maiusculas'].includes(p.limpar)) erro(`${ondeCampo}.limpar é "espacos", "minusculas" ou "maiusculas"`);
+      if (p.largura !== undefined && !['quarto', 'terco', 'meia', 'inteira'].includes(p.largura)) erro(`${ondeCampo}.largura é "quarto", "terco", "meia" ou "inteira"`);
+      if (p.opcoes !== undefined && (!p.opcoes || typeof p.opcoes !== 'object')) erro(`${ondeCampo}.opcoes é uma lista de valores ou { valor: rótulo }`);
+      for (const k of ['minimo', 'maximo']) if (p[k] !== undefined && typeof p[k] !== 'number') erro(`${ondeCampo}.${k} é um número`);
       if (p.soAdmin !== undefined && typeof p.soAdmin !== 'boolean') erro(`${ondeCampo}.soAdmin é true ou false`);
       if (p.seVazio !== undefined && !p.seVazio.campo) erro(`${ondeCampo}.seVazio precisa de { campo }`);
       campos[campo] = p;
     }
+    for (const s of c.seccoes ?? []) if (!s?.titulo || !Array.isArray(s.campos)) erro(`${onde}.seccoes: cada uma é { titulo, campos: [...] }`);
+    if (c.listagem !== undefined) {
+      if (c.unico) erro(`${onde}: uma coleção de um só ficheiro não pode ser uma listagem`);
+      const galeria = lerListagem(c.listagem, `${onde}.listagem`, erro);
+      if (galeria) galerias.push(galeria);
+    }
     definidas[nome] = { ...c, apagar: c.apagar === true, campos };
   }
-  return { automaticas: automaticas !== false, excluir, definidas };
+  if (new Set(galerias).size !== galerias.length) erro('cada listagem precisa da sua coleção de fotografias (listagem.galeria.colecao repetida)');
+  for (const g of galerias) if (definidas[g]) erro(`colecoes.${g} é a galeria de uma listagem: edita-se dentro de cada entrada e não tem pistas`);
+  return { automaticas: automaticas !== false, excluir: [...new Set([...excluir, ...galerias])], definidas };
+}
+
+/** Confirma a pista `listagem` e devolve a coleção da galeria, se tiver. Os campos são verificados na build, com o esquema. */
+function lerListagem(l, onde, erro) {
+  if (!l || typeof l !== 'object') erro(`${onde} tem de ser um objeto`);
+  const texto = (v) => typeof v === 'string' && v !== '';
+  for (const k of ['data', 'visivel', 'destaque']) if (l[k] !== undefined && !texto(l[k])) erro(`${onde}.${k} é o nome de um campo`);
+  for (const k of ['referencia', 'estado', 'preco']) if (l[k] !== undefined && !texto(l[k]?.campo)) erro(`${onde}.${k} precisa de { campo }`);
+  for (const k of ['procura', 'filtros']) if (l[k] !== undefined && !Array.isArray(l[k])) erro(`${onde}.${k} é uma lista de campos`);
+  for (const [valor, cor] of Object.entries(l.estado?.cores ?? {})) if (!['verde', 'ouro', 'vermelho', 'cinza'].includes(cor)) erro(`${onde}.estado.cores.${valor} é "verde", "ouro", "vermelho" ou "cinza"`);
+  if (l.preco?.moeda !== undefined && !/^[A-Z]{3}$/.test(l.preco.moeda)) erro(`${onde}.preco.moeda é um código de 3 letras (ex.: "EUR")`);
+  if (l.galeria === undefined) return null;
+  if (!NOME_COLECAO.test(l.galeria?.colecao ?? '') || !texto(l.galeria.campo)) erro(`${onde}.galeria precisa de { colecao, campo }`);
+  if (l.galeria.pasta !== undefined && !PASTA.test(l.galeria.pasta)) erro(`${onde}.galeria.pasta tem de começar por src/ (sem / no fim)`);
+  return l.galeria.colecao;
 }

@@ -1,0 +1,23 @@
+---
+/* O texto principal de um .md no formulário automático. */
+import type { Colecao } from '../nucleo/colecoes';
+import { interfacePainel } from '../nucleo/config';
+import { rotulo } from '../i18n';
+
+interface Props {
+  colecao: Colecao;
+  corpo: string;
+  erro?: string;
+}
+
+const { colecao, corpo, erro } = Astro.props;
+const { lingua, t } = interfacePainel(Astro.locals);
+const pistas = colecao.pistas.corpo;
+---
+
+<div class:list={['campo', 'c12', erro && 'com-erro']}>
+  <label for="__corpo">{pistas?.rotulo ? rotulo(pistas.rotulo, lingua) : t('col.texto')}</label>
+  <textarea id="__corpo" name="__corpo" class="alto" placeholder={pistas?.exemplo && rotulo(pistas.exemplo, lingua)}>{corpo}</textarea>
+  <p class="ajuda">{pistas?.ajuda ? rotulo(pistas.ajuda, lingua) : t('col.textoAjuda')}</p>
+  {erro && <span class="erro">{erro}</span>}
+</div>

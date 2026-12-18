@@ -2,8 +2,8 @@
  * Comportamento do painel no browser: confirmações, procura, separadores, aviso de alterações
  * por guardar e gestão das fotografias (reduzir, carregar, ordenar, apagar).
  *
- * Galeria de fotografias: <div data-fotos data-api="/painel/api/fotos" data-entrada="<id>">. O pedido
- * leva { acao, <data-campo-entrada ou "imovel">: id, ... } (ver as rotas da API de cada site).
+ * Galeria de fotografias (ui/Galeria.astro): <div data-fotos data-api data-colecao data-entrada="<id>">. O pedido
+ * leva { acao, colecao, <data-campo-entrada ou "imovel">: id, ... }. Um site com secção própria pode ter a sua API.
  */
 import { linguaDoDocumento, tradutor } from '../i18n';
 
@@ -39,6 +39,51 @@ for (const campo of $$<HTMLInputElement>('input[data-procura]')) {
       linha.hidden = termo !== '' && !(linha.dataset.texto ?? '').includes(termo);
     }
   });
+}
+
+/* ---------- procura e filtros de uma listagem (ficam no endereço, para o botão Voltar os manter) ---------- */
+const simples = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+for (const barra of $$<HTMLFormElement>('form[data-filtrar]')) {
+  const linhas = $$<HTMLElement>(barra.dataset.filtrar ?? '').map((el) => ({ el, texto: simples(el.dataset.texto ?? ''), valores: JSON.parse(el.dataset.filtros ?? '{}') as Record<string, string[]> }));
+  const campos = $$<HTMLInputElement | HTMLSelectElement>('[name]', barra);
+  const conta = $<HTMLElement>('[data-conta]');
+  const vazio = $<HTMLElement>('[data-sem-resultados]');
+  const filtrar = () => {
+    const ativos = campos.filter((c) => c.value.trim() !== '');
+    const termos = simples(campos.find((c) => c.name === 'q')?.value ?? '').split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const { el, texto, valores } of linhas) {
+      const passa = termos.every((x) => texto.includes(x)) && ativos.every((c) => c.name === 'q' || (valores[c.name] ?? []).includes(c.value));
+      el.hidden = !passa;
+      if (passa) n++;
+    }
+    if (vazio) vazio.hidden = n > 0;
+    if (conta) {
+      conta.hidden = ativos.length === 0;
+      const texto = $('span', conta);
+      if (texto) texto.textContent = t('lst.mostra', { n, total: linhas.length });
+    }
+    const url = new URL(location.href);
+    for (const c of campos) {
+      if (c.value.trim()) url.searchParams.set(`f.${c.name}`, c.value.trim());
+      else url.searchParams.delete(`f.${c.name}`);
+    }
+    history.replaceState(null, '', url);
+  };
+  const guardados = new URL(location.href).searchParams;
+  for (const c of campos) {
+    const v = guardados.get(`f.${c.name}`);
+    // Um valor que já não existe deixava o <select> em branco.
+    if (v && (c instanceof HTMLInputElement || [...c.options].some((o) => o.value === v))) c.value = v;
+  }
+  barra.addEventListener('input', filtrar);
+  barra.addEventListener('submit', (e) => e.preventDefault());
+  $('[data-limpar]')?.addEventListener('click', () => {
+    for (const c of campos) c.value = '';
+    filtrar();
+    campos[0]?.focus();
+  });
+  if (campos.some((c) => c.value)) filtrar();
 }
 
 /* ---------- separadores ---------- */
@@ -156,7 +201,7 @@ function iniciarFotos(galeria: HTMLElement) {
     const r = await fetch(api, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [campoEntrada]: entrada, ...corpo }),
+      body: JSON.stringify({ [campoEntrada]: entrada, colecao: galeria.dataset.colecao, ...corpo }),
     });
     const dados = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (!r.ok) throw new Error(typeof dados.erro === 'string' ? dados.erro : `${r.status}`);
@@ -261,6 +306,12 @@ function iniciarFotos(galeria: HTMLElement) {
       renumerar();
       fotosPorGuardar(true);
       botao.focus();
+    }
+    if ('capa' in botao.dataset && cartao !== lista.firstElementChild) {
+      lista.prepend(cartao);
+      renumerar();
+      fotosPorGuardar(true);
+      cartao.scrollIntoView({ block: 'nearest' });
     }
     if ('apagar' in botao.dataset) void apagar(cartao, botao);
   });

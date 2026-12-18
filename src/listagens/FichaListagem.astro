@@ -1,0 +1,71 @@
+---
+/*
+ * Ficha de uma entrada: título, estado, preço, fotografias e os campos pedidos, com o nome que têm na config.
+ *
+ *   <FichaListagem item={item} lang={lang} campos={['marca', 'quadro', 'peso']} textos={['descricao']} />
+ *
+ * O que ficar dentro do componente (formulário de contacto, texto de um .md…) aparece no fim.
+ */
+import { Image } from 'astro:assets';
+import { paragrafos } from '../textos';
+import type { ItemListagem } from './index';
+
+interface Props {
+  item: ItemListagem;
+  /** Campos da tabela de características. Os vazios não aparecem. */
+  campos?: string[];
+  /** Campos com texto corrido; uma linha em branco separa parágrafos. */
+  textos?: string[];
+  sizes?: string;
+}
+
+const { item, campos = [], textos = [], sizes = '(min-width: 60rem) 60rem, 100vw' } = Astro.props;
+const linhas = campos.map((c) => ({ nome: item.rotulo(c), valor: item.texto(c) })).filter((l) => l.valor);
+const [capa, ...outras] = item.fotos;
+---
+
+<article class="pl-ficha">
+  <header>
+    {item.estado && <span class="pl-estado" data-estado={item.estado.valor}>{item.estado.nome}</span>}
+    <h1>{item.titulo}</h1>
+    {item.preco && <p class="pl-preco">{item.preco}</p>}
+    {item.referencia && <p class="pl-referencia">{item.referencia}</p>}
+  </header>
+  {capa && <Image class="pl-principal" src={capa.imagem} alt={capa.alt} widths={[600, 1200]} sizes={sizes} loading="eager" fetchpriority="high" />}
+  {
+    outras.length > 0 && (
+      <ul class="pl-fotos">
+        {outras.map((f) => (
+          <li>
+            <Image src={f.imagem} alt={f.alt} widths={[400, 800]} sizes="(min-width: 36rem) 33vw, 50vw" />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  {
+    linhas.length > 0 && (
+      <dl class="pl-dados">
+        {linhas.map((l) => (
+          <div>
+            <dt>{l.nome}</dt>
+            <dd>{l.valor}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+  {textos.flatMap((c) => paragrafos(item.texto(c))).map((p) => <p>{p}</p>)}
+  <slot />
+</article>
+
+<style is:global>
+  :where(.pl-ficha img) { width: 100%; height: auto; display: block; }
+  :where(.pl-ficha .pl-preco) { font-size: 1.25rem; font-weight: 600; margin: 0; }
+  :where(.pl-referencia) { margin: 0.25rem 0 1rem; opacity: 0.7; }
+  :where(.pl-estado) { display: inline-block; padding: 0.2rem 0.6rem; background: #111; color: #fff; font-size: 0.85rem; }
+  :where(.pl-fotos) { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+  :where(.pl-dados) { display: grid; gap: 0 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin: 1.5rem 0; }
+  :where(.pl-dados > div) { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid #8884; }
+  :where(.pl-dados dd) { margin: 0; text-align: right; }
+</style>

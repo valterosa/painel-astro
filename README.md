@@ -16,6 +16,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 - **Textos (editor visual):** a página do site aparece numa moldura e escreve-se por cima dos elementos com `data-ed`.
 - **Páginas feitas de blocos (opcional):** cada página é uma lista de blocos que o cliente reordena, esconde, duplica e apaga; também cria páginas novas, com pré-visualização do rascunho em 3 tamanhos de ecrã e em todas as línguas.
 - **Coleções (formulários automáticos):** cada coleção do `content.config.ts` passa a ser uma secção do painel, com lista e formulário, sem código de painel.
+- **Listagens:** casas, bicicletas, máquinas… Uma coleção com galeria de fotografias, estado, destaque, preço, procura e filtros, só com configuração. Traz componentes base para o site.
 - **Mensagens (opcional):** caixa dos formulários do site numa base D1.
 - **Verificação dos textos:** corre antes de cada build e faz a build falhar se uma página tiver texto escrito no código.
 - **Peças para as secções próprias do site:** `Painel.astro`, armazém, avisos, formulários e galeria de fotografias.
@@ -25,7 +26,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 O site tem de usar o adaptador `@astrojs/cloudflare` 14 (`npm install @astrojs/cloudflare@14`). O 15 troca o `wrangler.jsonc` por `cloudflare.config.ts` e o painel ainda não o suporta.
 
 ```bash
-npm install github:valterosa/painel-astro#v0.9.0
+npm install github:valterosa/painel-astro#v0.10.0
 ```
 
 ```js
@@ -107,7 +108,7 @@ Um item é o ficheiro principal (uma página, uma entrada de uma coleção) mais
 
 As referências vêm do esquema das coleções. Se o painel não adivinhar a coleção de destino pelo nome do campo, diga-a com a pista `referencia`; sem ela, essa ligação não é verificada.
 
-**Secções próprias do site.** As coleções e as páginas funcionam sem configuração. Numa secção própria, diga que ficheiros formam cada item:
+**Secções próprias do site.** As coleções, as listagens e as páginas funcionam sem configuração. Numa secção própria, diga que ficheiros formam cada item:
 
 ```ts
 itens: {
@@ -282,14 +283,14 @@ O que o esquema não diz vai em **pistas** na `painel.config.ts`. Tudo é opcion
 
 ```ts
 colecoes: {
-  excluir: ['imoveis'],                // coleções com secção própria (a pasta das páginas de Textos já fica de fora)
+  excluir: ['tecnica'],                // coleções com secção própria (a pasta das páginas de Textos já fica de fora)
   equipa: {
     rotulo: { pt: 'Equipa', en: 'Team' },
     novo: { pt: 'Nova pessoa', en: 'New person' },
     descricao: { pt: 'Aparecem na página Sobre.' },
     caminho: '/painel/equipa',         // endereço no painel (por omissão /painel/c/equipa)
     titulo: 'nome', resumo: ['cargo'], miniatura: 'foto', ordem: 'ordem',
-    idDe: 'nome',                      // nome do ficheiro de uma entrada nova
+    idDe: 'nome',                      // nome do ficheiro de uma entrada nova; também ['titulo', 'localidade']
     verNoSite: '/equipa/{id}',
     apagar: true,
     campos: {
@@ -300,7 +301,14 @@ colecoes: {
       site: { tipo: 'url' },           // tem de começar por https://
       nif: { limpar: 'espacos', padrao: '^\\d{9}$', erro: { pt: 'O NIF tem 9 algarismos.' } },
       nomeCurto: { seVazio: { campo: 'nome', palavras: 2 } },
+      quota: { unidade: '€', inteiro: true, minimo: 1, largura: 'terco' },   // "1.500" conta como 1500
+      turno: { opcoes: { manha: { pt: 'Manhã', en: 'Morning' }, tarde: { pt: 'Tarde' } } },   // nomes das opções de um z.enum
+      linguas: { tipo: 'escolhas', opcoes: ['Português', 'Inglês'] },        // caixas para um z.array(z.string())
     },
+    seccoes: [                         // formulário com títulos; "corpo" é o texto do .md, e o que faltar fica no fim
+      { titulo: { pt: 'A pessoa' }, campos: ['foto', 'nome', 'bio'] },
+      { titulo: { pt: 'Contactos' }, campos: ['telefone', 'email'] },
+    ],
   },
   definicoes: { unico: 'site', caminho: '/painel/definicoes' },   // um só ficheiro: abre o formulário direto
 },
@@ -311,13 +319,88 @@ Sem `menu` na config, o menu lateral mostra Textos e Mensagens, depois as coleç
 
 Nos endereços do painel, as subpastas aparecem com `~` (`/painel/c/perguntas/pt~01`). Um segmento `/pt/` seria apanhado pelo i18n do Astro.
 
+## Listagens
+
+Uma listagem é uma coleção com a pista `listagem`. O formulário, as traduções, as referências, o rascunho e a publicação por item são os das outras coleções. A mais, tem:
+
+- lista com capa, etiquetas, preço, procura e filtros (ficam no endereço, para o botão Voltar os manter);
+- galeria em cada entrada: carregar várias fotografias, arrastar para ordenar, escolher a capa, descrever em cada língua e apagar. Publicam-se com a entrada;
+- referência e data de entrada dadas pelo painel.
+
+```ts
+// painel.config.ts
+colecoes: {
+  bicicletas: {
+    titulo: 'modelo', resumo: ['tipo', 'quadro'], verNoSite: '/bicicletas/{id}', apagar: true,
+    campos: { situacao: { opcoes: { reservada: { pt: 'Reservada', en: 'Reserved' }, vendida: { pt: 'Vendida', en: 'Sold' } } } },
+    listagem: {                                          // tudo é opcional
+      galeria: { colecao: 'fotos_bicicletas', campo: 'bicicleta' },   // pasta: 'src/assets/bicicletas' por omissão
+      referencia: { campo: 'referencia', prefixo: 'BIC-' },           // BIC-0001, BIC-0002…
+      data: 'entrada',                                   // dia em que foi criada
+      visivel: 'visivel',                                // z.boolean(): mostra ou esconde no site
+      destaque: 'destaque',                              // z.boolean()
+      estado: { campo: 'situacao', cores: { reservada: 'ouro', vendida: 'vermelho' } },   // vazio = "Disponível"
+      preco: { campo: 'preco' },                         // vazio = "Sob consulta"; moeda: 'EUR' por omissão
+      procura: ['referencia', 'modelo'],                 // por omissão, título, referência e resumo
+      filtros: ['tipo', 'quadro', 'situacao'],           // no painel e no site
+    },
+  },
+},
+```
+
+A galeria é uma segunda coleção, com um ficheiro por fotografia. Não aparece no menu:
+
+```ts
+// content.config.ts
+const fotos_bicicletas = defineCollection({
+  loader: glob({ pattern: '**/*.yaml', base: './src/content/fotos_bicicletas' }),
+  schema: ({ image }) =>
+    z.object({ bicicleta: reference('bicicletas'), ordem: z.number(), imagem: image(), alt: z.string(), alt_en: z.string().optional() }),
+});
+```
+
+Um filtro só aparece quando há pelo menos dois valores por onde escolher. Apagar uma entrada apaga as suas fotografias.
+
+### No site
+
+Três componentes com aspeto mínimo, para o CSS do site mudar (classes `pl-*`; as regras do pacote estão em `:where()` e perdem sempre). Só mostram as entradas visíveis. Os nomes dos campos e das opções vêm da config.
+
+```astro
+---
+import Listagem from 'painel-astro/Listagem.astro';
+---
+<Listagem colecao="bicicletas" lang={lang} />                          <!-- com filtros -->
+<Listagem colecao="bicicletas" lang={lang} destaques limite={3} filtros={false} />
+<Listagem colecao="bicicletas" lang={lang}>{(item) => <Cartao bicicleta={item} />}</Listagem>
+```
+
+A ficha, em `src/pages/bicicletas/[id].astro`:
+
+```astro
+---
+import FichaListagem from 'painel-astro/FichaListagem.astro';
+import { caminhosListagem, lerListagem } from 'painel-astro/listagens';
+export const getStaticPaths = () => caminhosListagem('bicicletas');
+const item = (await lerListagem('bicicletas', 'pt')).itens.find((i) => i.id === Astro.params.id)!;
+---
+<FichaListagem item={item} campos={['tipo', 'quadro', 'peso']} textos={['descricao']}>…</FichaListagem>
+```
+
+- `lerListagem(colecao, lang)` dá `{ itens, filtros }`, com capa, fotografias, estado, preço e endereço de cada item. Um site com desenho próprio pode usar só isto, ou ler as coleções como sempre (é o que a Reis faz).
+- Os filtros correm no browser, com um script pequeno e sem o código do painel. Sem JavaScript, a lista mostra tudo.
+- Para línguas além de PT e EN, passe `traduzir={(texto, lang) => …}`: recebe os nomes da config e as frases dos componentes em português.
+- Um campo `soAdmin` nunca aparece nestes componentes.
+- Se o site tiver páginas de blocos, reserve os endereços das fichas: `paginas: { reservados: ['/bicicletas/'] }`.
+
+O `exemplo/` tem esta listagem completa.
+
 ## Menu
 
 O menu fica do lado esquerdo, em grupos com título. Cada item tem um ícone (`icone`, ver `src/ui/icones.js`: casa, edificio, mensagens, textos, pessoas, perguntas, categorias, livro, medalha, empresa, documento, definicoes, pasta, imagem, etiqueta, calendario).
 
 ```ts
 menu: [
-  { grupo: { pt: 'Dia a dia', en: 'Day to day' }, itens: [{ caminho: '/painel/imoveis', rotulo: 'Imóveis', icone: 'edificio' }, 'mensagens'] },
+  { grupo: { pt: 'Dia a dia', en: 'Day to day' }, itens: ['bicicletas', 'mensagens'] },
   { grupo: { pt: 'Conteúdo do site' }, itens: ['textos', 'equipa'] },
   { grupo: { pt: 'Empresa' }, itens: ['definicoes'] },
 ],
@@ -328,7 +411,7 @@ Itens fora de um grupo ficam num grupo sem título. Uma coleção sem `icone` us
 
 ## Secções próprias do site
 
-Um site pode ter páginas suas em `src/pages/painel/…`, como os Imóveis da Reis. Usam a mesma moldura e aparecem no menu pela config (`menu: [{ caminho: '/painel/imoveis', rotulo: { pt: 'Imóveis', en: 'Properties' } }, 'textos']`).
+Quando uma coleção ou uma listagem não chega, um site pode ter páginas suas em `src/pages/painel/…`. Usam a mesma moldura e aparecem no menu pela config (`menu: [{ caminho: '/painel/reservas', rotulo: { pt: 'Reservas', en: 'Bookings' } }, 'textos']`).
 
 ```astro
 ---
@@ -339,7 +422,7 @@ const armazem = obterArmazem(Astro.url);
 const estado = await estadoSeguro(armazem);
 const { lingua, t } = interfacePainel(Astro.locals);
 ---
-<Painel titulo="Imóveis" estado={estado} aviso={avisoDoUrl(Astro.url, lingua)}>…</Painel>
+<Painel titulo="Reservas" estado={estado} aviso={avisoDoUrl(Astro.url, lingua)}>…</Painel>
 ```
 
 O script do painel (confirmações, procura, separadores, aviso de alterações por guardar, fotografia única e galeria) já vem na moldura. A galeria usa `<div data-fotos data-api="/painel/api/…" data-entrada="<id>" data-campo-entrada="imovel">`.
@@ -439,7 +522,7 @@ cd exemplo && npm install && npm run dev   # http://localhost:4321/painel
 
 Os testes carregam o código do pacote no Node, com o Access e o GitHub simulados (`testes/ajuda/`). Há ainda um teste com o site de exemplo a correr no runtime da Cloudflare, que confirma que nenhuma forma de escrever o endereço passa ao lado do login: `npm run exemplo:build && npm run test:worker`. O GitHub Actions corre tudo em cada push e em cada tag (`.github/workflows/testes.yml`). Os testes precisam do Node 24.
 
-O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem duas páginas feitas de blocos e um formulário de contacto, com a caixa de mensagens numa base D1 local. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
+O `exemplo/` instala o pacote a partir da pasta acima (`file:..`) e tem páginas feitas de blocos, uma listagem de bicicletas e um formulário de contacto, com a caixa de mensagens numa base D1 local. Para testar num site de cliente sem publicar uma versão, copie o pacote para o `node_modules` do site (`rsync -a --exclude node_modules --exclude .git --exclude exemplo ./ ../site/node_modules/painel-astro/`). Uma ligação simbólica também serve, na build e em `astro dev`: a integração deixa o Vite ler a pasta `src` do pacote, que nesse caso fica fora da pasta do site.
 
 **Versões:** cada site fixa uma tag (`#v0.1.0`). Para publicar uma versão nova:
 1. muda-se `version` no `package.json`;

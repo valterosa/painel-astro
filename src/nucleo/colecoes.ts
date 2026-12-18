@@ -6,7 +6,7 @@ import { config, esquemas, SUFIXOS } from './config';
 import { campoTexto, type Erros } from './formulario';
 import { EXTENSAO, formatoImagem, MAX_BYTES_IMAGEM } from './imagens';
 import { temHtml } from './markdown';
-import { rotulo, t, type LinguaPainel } from '../i18n';
+import { rotulo, t, type LinguaPainel, type Rotulo } from '../i18n';
 
 /*
  * Formulários automáticos: cada coleção do Astro (content.config.ts) passa a ser uma secção do painel.
@@ -136,7 +136,7 @@ function camposDe(esquema: (typeof esquemas)[string], pistas: Record<string, Pis
       tipo,
       obrigatorio: existe && obrigatorios.has(principal) && no.default === undefined && tipo !== 'booleano' && !pista.seVazio,
       padrao: no.default,
-      opcoes: doEsquema.opcoes,
+      opcoes: doEsquema.opcoes.length > 0 ? doEsquema.opcoes : Array.isArray(pista.opcoes) ? pista.opcoes.map(String) : Object.keys(pista.opcoes ?? {}),
       referencia,
       traducoes: tipo === 'imagem' || tipo === 'oculto' ? [] : traducoes,
       soTraducoes: !existe,
@@ -160,6 +160,12 @@ export function rotuloCampo(campo: Campo, lingua: LinguaPainel): string {
   return campo.pista.rotulo ? rotulo(campo.pista.rotulo, lingua) : humanizar(campo.nome);
 }
 
+/** Nome de uma opção de um campo de escolha, pela pista `opcoes` (sem ela, o próprio valor). */
+export function rotuloOpcao(campo: Campo | undefined, valor: string, lingua: LinguaPainel): string {
+  const nomes = campo?.pista.opcoes;
+  return nomes && !Array.isArray(nomes) && Object.hasOwn(nomes, valor) ? rotulo((nomes as Record<string, Rotulo>)[valor], lingua) : valor;
+}
+
 export function rotuloColecao(c: Colecao, lingua: LinguaPainel): string {
   return c.pistas.rotulo ? rotulo(c.pistas.rotulo, lingua) : humanizar(c.nome);
 }
@@ -178,7 +184,9 @@ export function colecoes(): Colecao[] {
 
 function montar(nome: string, esquema: (typeof esquemas)[string], valores: readonly Dados[]): Colecao {
   const pistas = config.colecoes.definidas[nome] ?? { apagar: false, campos: {} };
-  const campos = camposDe(esquema, pistas.campos, valores);
+  // A referência e a data de uma listagem são dadas pelo painel: não se editam.
+  const doPainel = [pistas.listagem?.referencia?.campo, pistas.listagem?.data];
+  const campos = camposDe(esquema, pistas.campos, valores).map((c) => (doPainel.includes(c.nome) ? { ...c, tipo: 'oculto' as const, traducoes: [] } : c));
   const existe = (c: string | undefined) => (c && campos.some((x) => x.nome === c) ? c : null);
   return {
     nome,
@@ -251,6 +259,12 @@ export async function lerColecao(armazem: Armazem, base: Colecao): Promise<Conte
   entradas.sort((a, b) => {
     const grupo = pastaDe(a.id).localeCompare(pastaDe(b.id));
     if (grupo !== 0) return grupo;
+    // Listagens com referência: as mais recentes primeiro.
+    const ref = colecao.pistas.listagem?.referencia?.campo;
+    if (ref && !ordem) {
+      const d = String(b.dados[ref] ?? '').localeCompare(String(a.dados[ref] ?? ''), 'pt', { numeric: true });
+      if (d !== 0) return d;
+    }
     if (ordem) {
       const d = Number(a.dados[ordem] ?? 0) - Number(b.dados[ordem] ?? 0);
       if (d !== 0) return d;
@@ -331,6 +345,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function limpar(valor: string, pista: PistaCampo): string {
   if (pista.limpar === 'espacos') return valor.replace(/\s/g, '');
   if (pista.limpar === 'minusculas') return valor.toLowerCase();
+  if (pista.limpar === 'maiusculas') return valor.toUpperCase();
   return valor;
 }
 
@@ -339,6 +354,17 @@ export function normalizarTelefone(valor: string, indicativo?: string): string |
   const limpo = valor.replace(/[\s().-]/g, '').replace(/^00/, '+');
   if (indicativo && /^\d{6,12}$/.test(limpo)) return `${indicativo}${limpo}`;
   return /^\+\d{8,15}$/.test(limpo) ? limpo : null;
+}
+
+/** "150 000 €", "1.250,5", "85,5" → número; NaN se não for um. Com `inteiro`, "150.000" são 150 mil. */
+export function lerNumero(valor: string, pista: PistaCampo): number {
+  let limpo = valor.replace(/\s/g, '');
+  const unidade = (pista.unidade ?? '').replace(/\s/g, '');
+  if (unidade && limpo.toLowerCase().endsWith(unidade.toLowerCase())) limpo = limpo.slice(0, -unidade.length);
+  if (pista.inteiro && /^-?\d{1,3}([.,]\d{3})+$/.test(limpo)) limpo = limpo.replace(/[.,]/g, '');
+  else if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(limpo)) limpo = limpo.replace(/\./g, '');
+  const n = /^-?\d+([.,]\d+)?$/.test(limpo) ? Number(limpo.replace(',', '.')) : NaN;
+  return (pista.inteiro && !Number.isInteger(n)) || (pista.minimo !== undefined && n < pista.minimo) ? NaN : n;
 }
 
 /** Lê e valida o formulário de uma entrada. `opcoesReferencias` são os ids válidos de cada referência. */
@@ -381,15 +407,16 @@ export function lerFormulario(
         v[nome] = f.get(nome) === 'on';
         break;
       case 'numero': {
-        const texto = campoTexto(f, nome).replace(',', '.');
+        const texto = campoTexto(f, nome);
+        const n = lerNumero(texto, pista);
         if (!texto) {
           v[nome] = undefined;
           if (campo.obrigatorio) erro(campo, 'col.erro.obrigatorio');
-        } else if (!Number.isFinite(Number(texto))) {
+        } else if (Number.isNaN(n)) {
           v[nome] = texto;
           erro(campo, 'col.erro.numero');
         } else {
-          v[nome] = Number(texto);
+          v[nome] = n;
         }
         break;
       }
@@ -454,7 +481,8 @@ function mudancas(c: Colecao, atual: Dados, valores: Dados): Dados {
     const antes = atual[chave];
     if (!(chave in atual)) {
       const def = c.campos.find((x) => x.nome === chave);
-      if (vazio(valor) || valor === false || (def && JSON.stringify(def.padrao) === JSON.stringify(valor))) continue;
+      // Uma caixa desligada só se escreve se, por omissão, estivesse ligada.
+      if (vazio(valor) || (valor === false && def?.padrao !== true) || (def && JSON.stringify(def.padrao) === JSON.stringify(valor))) continue;
     } else if (JSON.stringify(antes) === JSON.stringify(valor) || (vazio(antes) && vazio(valor))) {
       continue;
     }
@@ -539,8 +567,8 @@ export function idNovo(c: Colecao, entradas: readonly Entrada[], pasta: string, 
     const seguinte = Math.max(...nomes.map(Number)) + 1;
     raiz = String(seguinte).padStart(largura, '0');
   } else {
-    const campo = c.pistas.idDe ?? c.titulo;
-    raiz = slugificar(String((campo && valores[campo]) ?? '')) || c.nome.replace(/s$/, '') || 'entrada';
+    const campos = [c.pistas.idDe ?? c.titulo ?? []].flat();
+    raiz = slugificar(campos.map((campo) => String(valores[campo] ?? '')).join(' ')) || c.nome.replace(/s$/, '') || 'entrada';
   }
   if (raiz === 'novo') raiz = 'novo-1';
   let id = prefixo + raiz;
@@ -554,6 +582,18 @@ export function valoresIniciais(c: Colecao, entradas: readonly Entrada[]): Dados
   for (const campo of c.campos) if (campo.padrao !== undefined) dados[campo.nome] = campo.padrao;
   if (c.ordem) dados[c.ordem] = Math.max(0, ...entradas.map((e) => Number(e.dados[c.ordem ?? ''] ?? 0))) + 1;
   return dados;
+}
+
+/** Nomes das entradas de cada referência do formulário (ex.: consultor → os consultores), por campo. */
+export async function opcoesReferencias(armazem: Armazem, c: Colecao): Promise<Record<string, { id: string; nome: string }[]>> {
+  const saida: Record<string, { id: string; nome: string }[]> = {};
+  for (const campo of c.campos.filter((x) => x.tipo === 'referencia' && x.referencia)) {
+    const outra = colecoes().find((x) => x.nome === campo.referencia);
+    if (!outra) continue;
+    const { colecao, entradas } = await lerColecao(armazem, outra);
+    saida[campo.nome] = entradas.map((e) => ({ id: e.id, nome: (colecao.titulo ? valorResumo(colecao, e, colecao.titulo) : '') || e.id }));
+  }
+  return saida;
 }
 
 /** O endereço da entrada no site (pista verNoSite com {id}). */

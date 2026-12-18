@@ -181,6 +181,11 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
   transition: border-color 0.15s, transform 0.15s;
 }
 .linha:hover { border-color: var(--ouro); }
+.linha[hidden], .filtro-conta[hidden], .vazio[hidden] { display: none; }
+.barra-lista .filtro { display: grid; gap: 0.15rem; font-size: 0.8rem; color: var(--cinza); }
+.barra-lista .filtro select { color: var(--texto); font-size: 0.95rem; min-width: 130px; }
+.barra-lista { align-items: end; }
+.filtro-conta { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; }
 .linha .capa { width: 112px; aspect-ratio: 4 / 3; border-radius: 7px; object-fit: cover; background: var(--fundo); }
 .linha .sem-capa { width: 112px; aspect-ratio: 4 / 3; border-radius: 7px; background: var(--fundo); display: grid; place-items: center; color: var(--cinza); font-size: 0.8rem; }
 .linha h3 { margin: 0; font-size: 1rem; font-weight: 650; }
@@ -207,7 +212,7 @@ h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 0.75rem; }
 .vazio { text-align: center; color: var(--cinza); padding: 3rem 1rem; }
 
 /* ---------- formulário ---------- */
-.separadores { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--fio); margin-bottom: 1.25rem; overflow-x: auto; }
+.separadores { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--fio); margin-bottom: 1.25rem; overflow-x: auto; overflow-y: hidden; }
 .separadores button {
   font: inherit; font-weight: 600; background: none; border: 0; padding: 0.65rem 0.9rem; cursor: pointer;
   color: var(--cinza); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap;
@@ -283,6 +288,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .separadores butt
 .foto .corpo input { font-size: 0.88rem; padding: 0.4rem 0.55rem; }
 .foto details summary { font-size: 0.82rem; color: var(--cinza); cursor: pointer; }
 .foto details input { margin-top: 0.35rem; }
+.foto:first-child .usar-capa { display: none; }
 .foto .botoes { display: flex; gap: 0.25rem; justify-content: space-between; }
 .barra-fotos { display: flex; gap: 0.75rem; align-items: center; margin-top: 1rem; }
 .barra-fotos[hidden] { display: none; }

@@ -1,6 +1,6 @@
 # Painel reutilizável para sites Astro: plano
 
-Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.9.0**.
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.10.0**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
 Última revisão: 18 de dezembro de 2026.
 
@@ -15,7 +15,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
 | 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0), cabeçalhos de segurança (v0.7.0), HTML nos `.md` (v0.8.0), chaves do Access (v0.8.1), testes automáticos e dependências (v0.8.2). **Antes de abrir a Reis ao público.** |
 | 4B. Publicação por item e papéis | Feita (v0.9.0). Em uso na Reis, com os papéis testados em produção em 18/12/2026. |
-| 4C. Módulo de listagens | Por começar |
+| 4C. Módulo de listagens | Feita no pacote (v0.10.0). Falta instalar na Reis: a migração está feita e testada numa cópia do site. |
 | 4D. Módulo de blog | Por começar |
 | 4E. Extras | Por começar |
 
@@ -58,23 +58,25 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 | Versões | Cada site fixa uma tag; atualizar é um passo consciente |
 | Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe (v0.9.0)
+## 3. O que já existe (v0.10.0)
 
 - **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
 - **Armazém:** GitHub em produção (ramo `painel-rascunho`), com GitHub App ou token, ficheiros locais em `astro dev`.
 - **Textos:** editor visual por cima da página publicada (`data-ed`), com verificação no build.
 - **Coleções:** cada coleção do `content.config.ts` dá uma secção com lista e formulário.
+- **Listagens:** coleção com galeria, capa, estado, destaque, preço, referência automática, procura e filtros, e componentes base para o site.
 - **Publicação por item:** estado, publicar e descartar cada item, histórico com reversão, e papéis de administrador e editor.
 - **Páginas:** blocos, biblioteca, reordenar, ocultar, duplicar, páginas novas, SEO por página, pré-visualização do rascunho em 3 ecrãs e em todas as línguas.
 - **Mensagens:** caixa de entrada em D1, opcional, com receção de formulários protegida (Turnstile, limites) e limpeza diária.
 
-**Específico da Reis:** a secção Imóveis (formulário e galeria próprios) vive no `reis-site`. É a base do módulo de listagens (fase 4C).
+**Específico da Reis:** até à v0.10.0 estar instalada, a secção Imóveis (formulário e galeria próprios) vive no `reis-site`. Depois passa a ser só configuração.
 
 ### Limites conhecidos
 
 - O corpo de um `.md` edita-se numa caixa de texto simples, sem formatação.
 - Nas coleções, objetos e listas de objetos não se editam no formulário (ficam como estão no ficheiro).
 - Os blocos não têm variantes nem campos de vídeo ou de ficheiro.
+- Os filtros das listagens no site correm no browser e a lista vem toda na página: serve para dezenas ou poucas centenas de entradas, não para milhares.
 - As páginas `.astro` do painel (listas, formulários e editores) não têm testes automáticos, só a verificação de que pedem login.
 
 ## 4. Arquitetura
@@ -199,11 +201,14 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 ### Fase 4C: módulo de listagens
 
-- [ ] Passar os Imóveis da Reis para um módulo do pacote, configurável.
-- [ ] Galeria com ordem e fotografia de capa.
-- [ ] Estado (disponível, reservado, vendido) e destaque.
-- [ ] Procura e filtros na lista do painel.
-- [ ] Componentes base para o site: lista, filtros e ficha.
+- [x] Passar os Imóveis da Reis para um módulo do pacote, configurável (pista `listagem` de uma coleção).
+- [x] Galeria com ordem e fotografia de capa.
+- [x] Estado (disponível, reservado, vendido) e destaque.
+- [x] Procura e filtros na lista do painel.
+- [x] Componentes base para o site: lista, filtros e ficha.
+- [x] Listagem de bicicletas no `exemplo/`, só com configuração.
+- [ ] Instalar a v0.10.0 na Reis. Testado numa cópia do site em 18/12/2026: as 81 páginas públicas ficam iguais, guardar sem mexer não altera o ficheiro, e saem 8 ficheiros próprios (865 linhas).
+- [ ] Confirmar em produção, com a Reis: carregar fotografias, ordenar, publicar um imóvel.
 
 **Pronto quando:** a Reis usa o módulo sem perder funções, e o `exemplo/` tem uma listagem que não é de casas, só com configuração.
 
@@ -277,8 +282,9 @@ painel-astro/
   config.js, config.d.ts  # definirPainel, validação e tipos da config
   src/
     middleware.ts         # acesso, origem dos pedidos, cabeçalhos (nucleo/cabecalhos.ts)
-    nucleo/               # acesso, armazém (github, local), itens, coleções, páginas, textos, imagens
+    nucleo/               # acesso, armazém (github, local), itens, coleções, listagens, páginas, textos, imagens
     blocos/               # definirBloco, campo.*, RenderBlocos, Imagem, rota das páginas
+    listagens/            # componentes e leitura das listagens para o site
     textos/               # marca(), textosPagina()
     modulos/mensagens.ts  # módulo opcional (D1)
     rotas/                # páginas e API injetadas (/painel/**)

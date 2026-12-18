@@ -96,6 +96,7 @@ export default function painel(entrada) {
             rota(`${c.caminho}/[...id]`, './src/rotas/colecoes/entrada.astro');
           }
         }
+        if (Object.values(config.colecoes.definidas).some((c) => c.listagem?.galeria)) rota('/painel/api/galeria', './src/rotas/api/galeria.ts');
         if (config.paginas) {
           // Páginas do site feitas de blocos (geradas no build) e a secção Páginas do painel.
           injectRoute({ pattern: '/[...caminho]', entrypoint: ficheiro('./src/blocos/pagina.astro'), prerender: true });
@@ -175,7 +176,10 @@ function lerEsquemas(config, raiz) {
     for (const campo of Object.keys(pistas.campos)) {
       if (!existe(campo)) throw new Error(`[painel-astro] painel.config: colecoes.${nome}.campos.${campo} não existe no esquema da coleção`);
     }
-    for (const campo of [pistas.titulo, pistas.miniatura, pistas.ordem, pistas.idDe, ...(pistas.resumo ?? [])]) {
+    const l = pistas.listagem ?? {};
+    const doSite = [l.referencia?.campo, l.data, l.visivel, l.destaque, l.estado?.campo, l.preco?.campo, ...(l.procura ?? []), ...(l.filtros ?? [])];
+    const dasSeccoes = (pistas.seccoes ?? []).flatMap((s) => s.campos).filter((c) => c !== 'corpo');
+    for (const campo of [pistas.titulo, pistas.miniatura, pistas.ordem, ...[pistas.idDe].flat(), ...(pistas.resumo ?? []), ...doSite, ...dasSeccoes]) {
       if (campo && !existe(campo)) throw new Error(`[painel-astro] painel.config: colecoes.${nome} usa o campo "${campo}", que não existe no esquema`);
     }
   }

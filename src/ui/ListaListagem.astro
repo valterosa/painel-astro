@@ -1,0 +1,96 @@
+---
+/* A lista de uma listagem no painel: procura, filtros e uma linha por entrada, com capa, etiquetas e preço. */
+import EstadoItem from './EstadoItem.astro';
+import type { Estado } from '../nucleo/armazem';
+import { caminhoImagem, urlEntrada, valorResumo, type Colecao, type Entrada } from '../nucleo/colecoes';
+import { ehAdmin, interfacePainel } from '../nucleo/config';
+import type { Item } from '../nucleo/itens';
+import { filtrosDe, ligado, nomeValor, porEntrada, precoDe, valoresFiltro, type Fotografia } from '../nucleo/listagem';
+import { imagemPainel } from '../nucleo/pagina';
+
+interface Props {
+  colecao: Colecao;
+  entradas: readonly Entrada[];
+  fotos: readonly Fotografia[];
+  referencias: Record<string, { id: string; nome: string }[]>;
+  estado: Estado | null;
+  itens: readonly Item[];
+}
+
+const { colecao, entradas, fotos, referencias, estado, itens } = Astro.props;
+const { lingua, t } = interfacePainel(Astro.locals);
+const l = colecao.pistas.listagem ?? {};
+// O editor não vê aqui o que também não vê no formulário.
+const admin = ehAdmin(Astro.locals);
+const ve = (campo: string | undefined): campo is string => !!campo && (admin || !colecao.campos.find((c) => c.nome === campo)?.pista.soAdmin);
+const resumo = [l.referencia?.campo, ...(colecao.pistas.resumo ?? [])].filter(ve);
+const galerias = porEntrada(colecao, fotos);
+
+/** Valor de um campo, como se lê no painel. */
+function legivel(e: Entrada, campo: string): string {
+  const v = e.dados[campo];
+  return (typeof v === 'string' && v && nomeValor(colecao, campo, v, lingua, referencias) !== v) ? nomeValor(colecao, campo, v, lingua, referencias) : valorResumo(colecao, e, campo);
+}
+
+const filtros = filtrosDe(colecao, entradas.map((e) => e.dados), lingua, referencias).filter((f) => ve(f.campo));
+const procura = (l.procura ?? [l.referencia?.campo, colecao.titulo ?? undefined, ...(colecao.pistas.resumo ?? [])]).filter(ve);
+const meta = (e: Entrada) => {
+  const n = galerias.get(e.id)?.length ?? 0;
+  return [
+    ...resumo.map((c) => legivel(e, c)),
+    l.galeria ? (n === 1 ? t('lst.foto1') : t('lst.fotos', { n })) : '',
+  ].filter(Boolean).join(' · ');
+};
+---
+
+<form class="barra-lista" role="search" data-filtrar=".linha">
+  <input type="search" name="q" placeholder={t('lst.procurar')} aria-label={t('lst.procurar')} />
+  {
+    filtros.map((f) => (
+      <label class="filtro">
+        <span>{f.nome}</span>
+        <select name={f.campo}>
+          <option value="">{t('lst.todos')}</option>
+          {f.opcoes.map((o) => <option value={o.valor}>{o.nome}</option>)}
+        </select>
+      </label>
+    ))
+  }
+</form>
+<p class="ajuda filtro-conta" data-conta hidden aria-live="polite">
+  <span></span>
+  <button type="button" class="btn btn-pequeno btn-texto" data-limpar>{t('lst.limpar')}</button>
+</p>
+
+<div class="lista">
+  {
+    entradas.map((e) => {
+      const imagem = l.galeria ? galerias.get(e.id)?.[0]?.imagem : colecao.miniatura ? caminhoImagem(e, colecao.miniatura) : '';
+      const item = itens.find((i) => i.caminho === e.caminho);
+      const doEstado = l.estado ? String(e.dados[l.estado.campo] ?? '') : '';
+      const cor = l.estado?.cores?.[doEstado];
+      return (
+        <a
+          class="linha"
+          href={urlEntrada(colecao, e.id)}
+          data-texto={procura.map((c) => legivel(e, c)).join(' ')}
+          data-filtros={JSON.stringify(Object.fromEntries(filtros.map((f) => [f.campo, valoresFiltro(colecao, e.dados, f.campo)])))}
+        >
+          {imagem ? <img class="capa" src={imagemPainel(imagem)} alt="" loading="lazy" /> : <div class="sem-capa">{t('lst.semFotos')}</div>}
+          <div>
+            <h3>{(colecao.titulo && valorResumo(colecao, e, colecao.titulo)) || e.id}</h3>
+            <div class="meta">{meta(e)}</div>
+            <div class="etiquetas">
+              {l.visivel && (ligado(colecao, e.dados, l.visivel) ? <span class="etq etq-verde">{t('lst.visivel')}</span> : <span class="etq">{t('lst.oculto')}</span>)}
+              {l.destaque && ligado(colecao, e.dados, l.destaque) && <span class="etq etq-ouro">{t('lst.destaque')}</span>}
+              {l.estado && ve(l.estado.campo) && doEstado && <span class:list={['etq', cor && cor !== 'cinza' && `etq-${cor}`]}>{nomeValor(colecao, l.estado.campo, doEstado, lingua)}</span>}
+              {item && <EstadoItem estado={estado} item={item} />}
+            </div>
+          </div>
+          {l.preco && ve(l.preco.campo) && <div class="preco">{precoDe(colecao, e.dados, lingua)}</div>}
+        </a>
+      );
+    })
+  }
+</div>
+<p class="vazio" data-sem-resultados hidden>{t('lst.semResultados')}</p>

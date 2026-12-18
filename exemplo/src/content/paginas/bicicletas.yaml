@@ -1,0 +1,10 @@
+_nome: "Bicicletas"
+_caminho: "/bicicletas"
+_ordem: "3"
+seo_titulo: "Bicicletas usadas"
+seo_titulo_en: "Used bikes"
+blocos:
+  - tipo: "bicicletas"
+    id: "lista"
+    titulo: "Bicicletas usadas"
+    titulo_en: "Used bikes"

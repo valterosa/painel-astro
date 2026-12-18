@@ -1,0 +1,14 @@
+referencia: "BIC-0004"
+entrada: "2026-12-05"
+modelo: "Carga Antiga"
+modelo_en: "Old Cargo"
+tipo: "cidade"
+quadro: "L"
+peso: 21
+preco: 350
+equipamento:
+  - "cesto"
+descricao: "Por fotografar. Ainda não aparece no site."
+descricao_en: "Still to be photographed. Not on the website yet."
+visivel: false
+destaque: false
