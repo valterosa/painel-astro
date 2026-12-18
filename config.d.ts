@@ -202,6 +202,8 @@ export interface ConfigPainel {
     pastaImagens?: string;
     /** Endereços que as páginas novas não podem usar, além dos do painel e das línguas (ex.: ['/imoveis/', '/favoritos']). Terminado em / reserva tudo o que está por baixo. */
     reservados?: string[];
+    /** O menu do site é feito a partir das páginas (`itensMenu` de painel-astro/blocos): o painel mostra "Mostrar no menu" e a ordem. Por omissão, false. */
+    menu?: boolean;
   };
   /** Editor visual de textos (painel → Textos). `false` desliga. */
   textos?:
@@ -285,7 +287,7 @@ export interface ConfigCompleta {
         limite: string | null;
       };
   utilizadores: false | { binding: string; tabela: string };
-  paginas: false | { blocos: string; moldura: string; colecao: string; pastaImagens: string; reservados: string[] };
+  paginas: false | { blocos: string; moldura: string; colecao: string; pastaImagens: string; reservados: string[]; menu: boolean };
   itens: Record<string, ConfigItem>;
   armazem: { rascunho: string; pastas: string[] };
 }

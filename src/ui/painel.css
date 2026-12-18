@@ -454,6 +454,9 @@ body.pagina-larga { height: 100dvh; display: flex; flex-direction: column; overf
 .pg-cadeado svg { width: 14px; height: 14px; }
 .pg-linha-acoes { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
 .pg-linha-acoes form { margin: 0; }
+.pg-ordem { display: flex; }
+.pg-ordem .btn { padding-inline: 0.35rem; }
+.pg-ordem svg { width: 18px; height: 18px; }
 .pg-perigo { color: var(--vermelho); }
 .pg-apagar { margin: 1.25rem 0 0; padding: 0 1rem 1rem; }
 .ut-novo h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }

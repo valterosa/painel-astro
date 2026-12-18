@@ -84,9 +84,11 @@ export function definirPainel(entrada) {
         colecao: entrada.paginas.colecao ?? (textos ? textos.paginas : 'paginas'),
         pastaImagens: entrada.paginas.pastaImagens ?? 'src/assets/paginas',
         reservados: entrada.paginas.reservados ?? [],
+        menu: entrada.paginas.menu ?? false,
       }
     : false;
   if (paginas) {
+    if (typeof paginas.menu !== 'boolean') erro('paginas.menu é true ou false');
     for (const k of ['blocos', 'moldura', 'pastaImagens']) {
       if (!/^src\/[a-zA-Z0-9_./-]+$/.test(paginas[k]) || paginas[k].includes('..')) erro(`paginas.${k} tem de ser um caminho dentro de src/ (ex.: "src/blocos/index.ts")`);
     }

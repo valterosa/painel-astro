@@ -1,6 +1,9 @@
 _nome: "Sobre"
 _caminho: "/sobre"
 _ordem: "2"
+_menu: true
+_menu_nome: "Sobre nós"
+_menu_nome_en: "About us"
 seo_titulo: "Sobre nós"
 seo_titulo_en: "About us"
 blocos:

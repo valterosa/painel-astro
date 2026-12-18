@@ -5,7 +5,7 @@ export default definirPainel({
   site: { nome: 'Site de exemplo', curto: 'Exemplo' },
   linguas: { conteudo: ['pt', 'en'], principal: 'pt' },
   textos: { pastas: ['paginas'], componentes: 'src/blocos', permitidos: ['Painel'] },
-  paginas: { reservados: ['/bicicletas/'] },
+  paginas: { reservados: ['/bicicletas/'], menu: true },
   colecoes: {
     // Uma listagem: só esta configuração e as duas coleções de content.config.ts.
     bicicletas: {

@@ -36,6 +36,8 @@ interface Config {
   principal: string;
   nomesLinguas: Record<string, string>;
   caminhos: string[];
+  /** O site faz o menu a partir das páginas (config paginas.menu). */
+  menu: boolean;
   textos: Record<string, string>;
 }
 interface FotoNova {
@@ -539,6 +541,24 @@ function iniciar(raiz: HTMLElement) {
   /* ---------- separador Página ---------- */
 
   const fixa = cfg.pagina._fixa === true || cfg.pagina._caminho === '/';
+  /** "Mostrar no menu" e, quando está ligado, o nome no menu. */
+  function camposMenu(chave: string, sufixo: string, ajudaLingua: string) {
+    const x = el('input', { id: 'pg-menu', type: 'checkbox', checked: pagina._menu === true });
+    x.addEventListener('change', () => {
+      if (x.checked) pagina._menu = true;
+      else delete pagina._menu;
+      marcarSujo();
+      desenharPagina();
+      document.getElementById('pg-menu')?.focus();
+    });
+    const caixa = el('div', { class: 'pg-campo pg-caixa' }, el('label', { for: 'pg-menu' }, x, ' ', tx('pag.menu')), el('p', { class: 'ajuda' }, tx('pag.menuAjuda')));
+    if (pagina._menu !== true) return [caixa];
+    const base = String((chave === '_menu_nome' ? '' : pagina._menu_nome) || pagina._nome || '');
+    const nome = campoTexto({ id: 'pg-menu-nome', rotulo: tx('pag.menuNome') + sufixo, ajuda: ajudaLingua || tx('pag.menuNomeAjuda'), valor: String(pagina[chave] ?? ''), base, aoMudar: (v) => (v ? (pagina[chave] = v) : delete pagina[chave]) });
+    nome.querySelector('input')!.maxLength = 40;
+    return [caixa, nome];
+  }
+
   function desenharPagina() {
     const traduzido = lingua !== cfg.principal;
     const k = (nome: string) => (traduzido ? `${nome}_${lingua}` : nome);
@@ -556,6 +576,7 @@ function iniciar(raiz: HTMLElement) {
         },
       }),
       campoTexto({ id: 'pg-caminho', rotulo: tx('pag.caminho'), ajuda: fixa ? tx('pag.caminhoFixo') : tx('pag.caminhoAjuda'), valor: String(pagina._caminho ?? ''), desligado: fixa, aoMudar: (v) => (pagina._caminho = v) }),
+      ...(cfg.menu ? camposMenu(k('_menu_nome'), sufixo, ajudaLingua) : []),
       campoTexto({
         id: 'pg-seo-titulo',
         rotulo: tx('pag.seoTitulo') + sufixo,

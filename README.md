@@ -27,7 +27,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 O site tem de usar o adaptador `@astrojs/cloudflare` 14 (`npm install @astrojs/cloudflare@14`). O 15 troca o `wrangler.jsonc` por `cloudflare.config.ts` e o painel ainda não o suporta.
 
 ```bash
-npm install github:valterosa/painel-astro#v0.12.0
+npm install github:valterosa/painel-astro#v0.13.0
 ```
 
 ```js
@@ -259,6 +259,8 @@ const paginas = defineCollection({
 _nome: "Sobre"          # nome no painel
 _caminho: "/sobre"      # endereço na língua principal (/en/sobre nas outras)
 _ordem: "2"
+_menu: true             # opcional: aparece no menu (ver abaixo)
+_menu_nome: "Sobre nós" # opcional: nome no menu (_menu_nome_en…); vazio = _nome
 _fixa: true             # opcional: não muda de endereço
 seo_titulo: "Sobre nós"
 blocos:
@@ -273,7 +275,16 @@ No painel, **Guardar** valida a página (blocos conhecidos, ligações, fixos no
 
 O administrador pode apagar qualquer página, exceto a inicial (`/`). Numa página `_fixa`, o painel avisa que os menus e botões do site podem contar com ela: o código do site deve esconder as ligações para páginas que já não existem. Uma página apagada e publicada recupera-se no Histórico.
 
-Opções: `paginas: { blocos, moldura, colecao, pastaImagens, reservados }` (todas com valores por omissão).
+**Menu do site.** Com `paginas: { menu: true }`, cada página tem **Mostrar no menu** e o nome a usar, por língua, e a lista tem setas para mudar a ordem. O site faz o menu com `itensMenu`:
+
+```astro
+import { itensMenu } from 'painel-astro/blocos';
+const itens = itensMenu(await getCollection('paginas'), lang); // [{ nome, caminho }]
+```
+
+Sem `menu: true`, o painel não mostra estas opções. Uma página nova ou duplicada começa fora do menu.
+
+Opções: `paginas: { blocos, moldura, colecao, pastaImagens, reservados, menu }` (todas com valores por omissão).
 
 ## Coleções (formulários automáticos)
 

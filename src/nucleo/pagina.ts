@@ -43,6 +43,7 @@ const AVISOS: Record<string, { tipo: 'ok' | 'erro'; chave: ChaveTexto }> = {
   'util-proprio': { tipo: 'erro', chave: 'util.proprio' },
   'util-email': { tipo: 'erro', chave: 'col.erro.email' },
   'pagina-criada': { tipo: 'ok', chave: 'pag.criada' },
+  'pagina-ordem': { tipo: 'ok', chave: 'pag.ordenada' },
   'pagina-apagada': { tipo: 'ok', chave: 'pag.apagada' },
 };
 

@@ -10,7 +10,7 @@ import { obterArmazem } from '../../nucleo/armazem';
 import { config, ehAdmin, interfacePainel } from '../../nucleo/config';
 import { itensSeguros } from '../../nucleo/itens';
 import { avisoDoUrl, estadoSeguro } from '../../nucleo/pagina';
-import { DEFS, ehInicial, ficheiroPagina, lerPagina, lerPaginas } from '../../nucleo/paginas';
+import { DEFS, cfg, ehInicial, ficheiroPagina, lerPagina, lerPaginas } from '../../nucleo/paginas';
 import { nomeLingua, rotulo, type Rotulo } from '../../i18n';
 import { svgIcone } from '../../ui/icones.js';
 
@@ -59,7 +59,7 @@ const textos = Object.fromEntries(
     [
       'pag.separadorBlocos', 'pag.separadorPagina', 'pag.acrescentar', 'pag.subir', 'pag.descer', 'pag.ocultar', 'pag.mostrar', 'pag.duplicarBloco',
       'pag.apagarBloco', 'pag.apagarBlocoConfirmar', 'pag.fixo', 'pag.oculto', 'pag.arrastar', 'pag.guardar', 'pag.guardando', 'pag.alteracoes',
-      'pag.semAlteracoes', 'pag.sair', 'pag.nome', 'pag.caminho', 'pag.caminhoAjuda', 'pag.caminhoFixo', 'pag.seoTitulo', 'pag.seoDescricao',
+      'pag.semAlteracoes', 'pag.sair', 'pag.nome', 'pag.caminho', 'pag.caminhoAjuda', 'pag.caminhoFixo', 'pag.menu', 'pag.menuAjuda', 'pag.menuNome', 'pag.menuNomeAjuda', 'pag.seoTitulo', 'pag.seoDescricao',
       'pag.seoImagem', 'pag.foto', 'pag.fotoMudar', 'pag.fotoRemover', 'pag.fotoGrande', 'pag.emLingua', 'pag.aCarregar', 'pag.erroPrevia',
       'pag.erro.guardar', 'col.escolher', 'col.textoAjuda',
     ] as const
@@ -70,6 +70,7 @@ const dados = {
   id,
   ficheiro: ficheiroPagina(id),
   pagina: pagina.dados,
+  menu: cfg().menu,
   definicoes,
   icones,
   linguas,

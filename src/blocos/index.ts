@@ -90,6 +90,10 @@ export interface PaginaBlocos {
   _caminho: string;
   _ordem?: string | number;
   _fixa?: boolean;
+  /** Aparece no menu do site (config paginas.menu). */
+  _menu?: boolean;
+  /** Nome no menu (_menu_nome_en… nas outras línguas). Vazio = _nome. */
+  _menu_nome?: string;
   blocos: Bloco[];
   [campo: string]: unknown;
 }
@@ -100,6 +104,26 @@ export interface Bloco {
   oculto?: boolean;
   semNumero?: boolean;
   [campo: string]: unknown;
+}
+
+export interface ItemMenu {
+  nome: string;
+  /** Endereço na língua principal ("/sobre"); o prefixo da língua é com o site. */
+  caminho: string;
+}
+
+/**
+ * As páginas com "Mostrar no menu" ligado, pela ordem do painel, com o nome na língua pedida:
+ *
+ *   const itens = itensMenu(await getCollection('paginas'), lang);
+ */
+export function itensMenu(paginas: readonly { data: object }[], lang: string): ItemMenu[] {
+  const ordem = (d: Record<string, unknown>) => Number(d._ordem ?? 999);
+  return paginas
+    .map((p) => p.data as Record<string, unknown>)
+    .filter((d) => d._menu === true)
+    .sort((a, b) => ordem(a) - ordem(b) || String(a._nome).localeCompare(String(b._nome)))
+    .map((d) => ({ nome: String(d[`_menu_nome_${lang}`] || d._menu_nome || d._nome), caminho: String(d._caminho) }));
 }
 
 /** Fotografia de um bloco: a otimizada no build ou o endereço da do rascunho (pré-visualização). */
@@ -179,6 +203,8 @@ export function esquemaPaginas(o: { blocos: readonly DefinicaoBloco[]; image: ()
       _caminho: z.string().regex(/^\/[a-z0-9/-]*$/),
       _ordem: z.union([z.string(), z.number()]).optional(),
       _fixa: z.boolean().optional(),
+      _menu: z.boolean().optional(),
+      ...traduzir('_menu_nome', z.string().optional(), true),
       ...traduzir('seo_titulo', z.string().min(1), true),
       ...traduzir('seo_descricao', z.string().optional(), true),
       seo_imagem: o.image().optional(),

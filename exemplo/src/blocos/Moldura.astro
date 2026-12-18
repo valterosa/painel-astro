@@ -1,5 +1,8 @@
 ---
 /* À volta dos blocos: <head>, SEO e a troca de língua. Usada no site e na pré-visualização do painel. */
+import { getCollection } from 'astro:content';
+import { itensMenu } from 'painel-astro/blocos';
+
 interface Props {
   id: string;
   dados: Record<string, unknown>;
@@ -9,6 +12,9 @@ interface Props {
 const { dados, lang, previsualizacao } = Astro.props;
 const texto = (c: string) => String((lang !== 'pt' && dados[`${c}_${lang}`]) || dados[c] || '');
 const caminho = String(dados._caminho ?? '/');
+// As páginas com "Mostrar no menu" (painel → Páginas).
+const menu = itensMenu(await getCollection('paginas'), lang);
+const rota = (c: string) => (lang === 'pt' ? c : c === '/' ? '/en' : `/en${c}`);
 const outra = lang === 'pt' ? (caminho === '/' ? '/en' : `/en${caminho}`) : caminho;
 ---
 <html lang={lang}>
@@ -20,6 +26,7 @@ const outra = lang === 'pt' ? (caminho === '/' ? '/en' : `/en${caminho}`) : cami
     {previsualizacao && <meta name="robots" content="noindex" />}
   </head>
   <body style="font-family: system-ui; max-width: 40rem; margin: 4rem auto; padding: 0 1rem">
+    <nav>{menu.map((i, n) => <>{n > 0 && ' · '}<a href={rota(i.caminho)} aria-current={i.caminho === caminho ? 'page' : undefined}>{i.nome}</a></>)}</nav>
     <slot />
     <p><a href={outra}>{lang === 'pt' ? 'EN' : 'PT'}</a> · <a href="/painel">Painel</a></p>
   </body>

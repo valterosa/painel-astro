@@ -22,7 +22,7 @@ const OUTRAS = config.linguas.conteudo.filter((l) => l !== PRINCIPAL);
 const MAX_BLOCOS = 60;
 const MAX_TEXTO = 6000;
 const CABECALHO =
-  ' Página do site (painel → Páginas). _nome: nome no painel; _caminho: endereço na língua principal;\n _ordem: posição na lista; _fixa: não muda de endereço.';
+  ' Página do site (painel → Páginas). _nome: nome no painel; _caminho: endereço na língua principal;\n _ordem: posição na lista e no menu; _menu: aparece no menu; _fixa: não muda de endereço.';
 
 export function cfg() {
   if (!config.paginas) throw new ErroArmazem('painel-astro: a secção "paginas" não está ativa na config');
@@ -171,10 +171,18 @@ export function validarPagina(o: {
   const fixa = !!original._fixa || ehInicial(original);
   const caminho = fixa ? String(original._caminho) : normalizarCaminho(String(e._caminho ?? ''));
   const problema = erroCaminho(caminho, o.paginas, o.id);
-  if (problema && !(fixa && problema === 'pag.erro.caminhoReservado')) throw erro(problema, { caminho });
+  // Uma página que já estava num endereço reservado (ex.: /imoveis, com fichas por baixo) pode lá ficar.
+  if (problema && !(caminho === original._caminho && problema === 'pag.erro.caminhoReservado')) throw erro(problema, { caminho });
   saida._caminho = caminho;
   if (original._ordem !== undefined) saida._ordem = original._ordem;
   if (original._fixa) saida._fixa = true;
+  // Sem `paginas.menu` na config o editor não mostra estes campos: fica o que estava no ficheiro.
+  const menu = cfg().menu ? e : original;
+  if (menu._menu === true) saida._menu = true;
+  for (const campo of ['_menu_nome', ...OUTRAS.map((l) => `_menu_nome_${l}`)]) {
+    const v = textoLimpo(menu[campo], false).slice(0, 40);
+    if (v) saida[campo] = v;
+  }
   for (const campo of ['seo_titulo', 'seo_descricao']) {
     const base = textoLimpo(e[campo], false);
     if (campo === 'seo_titulo' && !base) throw erro('pag.erro.seo');
@@ -315,6 +323,22 @@ export function textoPagina(original: string | null, dados: Dados): string {
   const i = raiz.items.findIndex((p) => isScalar(p.key) && p.key.value === 'blocos');
   if (i >= 0 && i !== raiz.items.length - 1) raiz.items.push(...raiz.items.splice(i, 1));
   return doc.toString(OPCOES_YAML);
+}
+
+/** Troca a página de lugar com a de cima (-1) ou a de baixo (1). Só altera os ficheiros cuja ordem muda. */
+export function moverPagina(paginas: readonly PaginaLida[], id: string, sentido: -1 | 1): Alteracao[] {
+  const de = paginas.findIndex((p) => p.id === id);
+  const para = de + sentido;
+  if (de < 0 || para < 0 || para >= paginas.length) return [];
+  const nova = [...paginas];
+  [nova[de], nova[para]] = [nova[para], nova[de]];
+  // Com números repetidos ou em falta, trocar dois valores não chega: numera-se tudo de novo.
+  const atuais = paginas.map((p) => ordem(p.dados));
+  const servem = new Set(atuais).size === atuais.length && !atuais.includes(999) && atuais.every(Number.isFinite);
+  return nova.flatMap((p, i) => {
+    const valor = servem ? atuais[i] : i + 1;
+    return ordem(p.dados) === valor ? [] : [{ caminho: p.ficheiro, texto: textoPagina(p.texto, { ...p.dados, _ordem: String(valor) }) }];
+  });
 }
 
 /** Página nova: nome, endereço e o primeiro bloco da biblioteca com o nome como título. */
