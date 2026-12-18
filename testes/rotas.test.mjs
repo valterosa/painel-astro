@@ -193,3 +193,16 @@ test('páginas: guarda a página e recusa o que não é válido', async (t) => {
   assert.equal(github.ler(RASCUNHO, FICHEIRO), PAGINA.replace('Olá', 'Novo'));
   assert.deepEqual((await guardar('inicio', pagina)).dados, { ok: true, alterado: false });
 });
+
+test('páginas: a inicial não muda de endereço, mesmo sem _fixa; as outras só se forem fixas', async (t) => {
+  const sem = (p) => p.replace('_fixa: true\n', '');
+  const sobre = PAGINA.replace('"/"', '"/sobre"');
+  const ler = { inicio: sem(PAGINA), sobre, livre: sem(PAGINA).replace('"/"', '"/livre"') };
+  const { github } = preparar(t, { ficheiros: { ...FICHEIROS, ...Object.fromEntries(Object.entries(ler).map(([id, texto]) => [`src/content/paginas/${id}.yaml`, texto])) } });
+  for (const id of Object.keys(ler)) {
+    const pagina = { _nome: 'Mudada', _caminho: `/novo-${id}`, seo_titulo: 'X', blocos: [{ tipo: 'texto', id: 'topo', titulo: 'Olá' }] };
+    assert.equal((await pedir('/painel/api/paginas', { metodo: 'POST', json: { id, pagina } })).resposta.status, 200, id);
+  }
+  const endereco = (id) => github.ler(RASCUNHO, `src/content/paginas/${id}.yaml`).match(/_caminho: "(.*)"/)[1];
+  assert.deepEqual(['inicio', 'sobre', 'livre'].map(endereco), ['/', '/sobre', '/novo-livre']);
+});

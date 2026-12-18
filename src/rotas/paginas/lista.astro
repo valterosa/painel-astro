@@ -1,5 +1,5 @@
 ---
-/* Lista das páginas feitas de blocos: criar, duplicar e apagar (as fixas não se apagam). */
+/* Lista das páginas feitas de blocos: criar, duplicar e apagar (a inicial não se apaga). */
 import Painel from '../../ui/Painel.astro';
 import EstadoItem from '../../ui/EstadoItem.astro';
 import ListaItens from '../../ui/ListaItens.astro';
@@ -8,7 +8,7 @@ import { config, ehAdmin, interfacePainel } from '../../nucleo/config';
 import { objeto } from '../../nucleo/conteudo';
 import { itensSeguros } from '../../nucleo/itens';
 import { avisoDoUrl, comAviso, estadoSeguro, type Aviso } from '../../nucleo/pagina';
-import { ficheiroPagina, listaBlocos, livre, lerPaginas, paginaNova, pastaPaginas, textoPagina } from '../../nucleo/paginas';
+import { ehInicial, ficheiroPagina, listaBlocos, livre, lerPaginas, paginaNova, pastaPaginas, textoPagina } from '../../nucleo/paginas';
 import { svgIcone } from '../../ui/icones.js';
 
 export const prerender = false;
@@ -44,7 +44,7 @@ if (Astro.request.method === 'POST') {
     }
     if (acao === 'apagar') {
       if (!admin) throw new ErroArmazem(t('papel.soAdmin'));
-      if (pagina.dados._fixa) throw new ErroArmazem(t('pag.erro.fixa'));
+      if (ehInicial(pagina.dados)) throw new ErroArmazem(t('pag.erro.inicial'));
       await armazem.gravar([{ caminho: pagina.ficheiro, apagar: true }], `Páginas: apagar ${pagina.id}`, autor);
       return Astro.redirect(comAviso('/painel/paginas', 'pagina-apagada'), 303);
     }
@@ -94,7 +94,7 @@ const principal = config.linguas.principal;
                 <strong>{nome}</strong>
                 <small>
                   {caminho} · {t('pag.blocos', { n })}
-                  {p.dados._fixa ? <span class="pg-cadeado" title={t('pag.fixa')} set:html={svgIcone('cadeado')} /> : null}
+                  {p.dados._fixa || ehInicial(p.dados) ? <span class="pg-cadeado" title={t(ehInicial(p.dados) ? 'pag.inicial' : 'pag.fixa')} set:html={svgIcone('cadeado')} /> : null}
                 </small>
               </span>
             </a>
@@ -107,8 +107,8 @@ const principal = config.linguas.principal;
                 <input type="hidden" name="id" value={p.id} />
                 <button class="btn btn-pequeno btn-texto" type="submit">{t('pag.duplicar')}</button>
               </form>
-              {admin && !p.dados._fixa && (
-                <form method="post" data-confirmar={t('pag.apagarConfirmar', { nome })}>
+              {admin && !ehInicial(p.dados) && (
+                <form method="post" data-confirmar={t(p.dados._fixa ? 'pag.apagarFixaConfirmar' : 'pag.apagarConfirmar', { nome })}>
                   <input type="hidden" name="__acao" value="apagar" />
                   <input type="hidden" name="id" value={p.id} />
                   <button class="btn btn-pequeno btn-texto pg-perigo" type="submit">{t('pag.apagar')}</button>

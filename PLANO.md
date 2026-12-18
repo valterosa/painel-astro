@@ -1,6 +1,6 @@
 # Painel reutilizável para sites Astro: plano
 
-Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.11.0**.
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.12.0**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
 Última revisão: 18 de dezembro de 2026.
 
@@ -58,7 +58,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 | Versões | Cada site fixa uma tag; atualizar é um passo consciente |
 | Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe (v0.11.0)
+## 3. O que já existe (v0.12.0)
 
 - **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
 - **Armazém:** GitHub em produção (ramo `painel-rascunho`), com GitHub App ou token, ficheiros locais em `astro dev`.
@@ -76,7 +76,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 ### Limites conhecidos
 
 - Dar acesso em Utilizadores não muda a política do Cloudflare Access: se ela só aceitar certos emails, o novo tem de ser posto lá também.
-- As páginas com `_fixa` não se apagam no painel.
+- A página inicial não se apaga. As `_fixa` apagam-se (desde a v0.12.0), mas o site tem de tratar as ligações escritas no código.
 - O corpo de um `.md` edita-se numa caixa de texto simples, sem formatação.
 - Nas coleções, objetos e listas de objetos não se editam no formulário (ficam como estão no ficheiro).
 - Os blocos não têm variantes nem campos de vídeo ou de ficheiro.

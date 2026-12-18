@@ -352,7 +352,9 @@ const pt = {
   'pag.apagar': "Apagar",
   'pag.apagarConfirmar': "Apagar a página \"{nome}\"? Desaparece do site depois de publicar.",
   'pag.apagarPagina': "Apagar página",
-  'pag.fixa': "Página principal: não se apaga nem muda de endereço.",
+  'pag.apagarFixaConfirmar': "Apagar a página principal \"{nome}\"? Desaparece do site depois de publicar, e os menus e botões do site podem contar com ela. Para a recuperar depois de publicar, reverta essa publicação no Histórico.",
+  'pag.fixa': "Página principal: não muda de endereço.",
+  'pag.inicial': "Página inicial: não se apaga nem muda de endereço.",
   'pag.copia': "{nome} (cópia)",
   'pag.voltar': "Páginas",
   'pag.separadorBlocos': "Blocos",
@@ -408,7 +410,7 @@ const pt = {
   'pag.erro.ligacao': "Ligação inválida \"{valor}\": use uma página do site (ex.: /contacto) ou um endereço https://",
   'pag.erro.obrigatorio': "{bloco}: preencha \"{campo}\".",
   'pag.erro.fixo': "Os blocos fixos não se podem apagar, esconder nem mudar de ordem.",
-  'pag.erro.fixa': "Esta página não se pode apagar.",
+  'pag.erro.inicial': "A página inicial não se pode apagar.",
   'pag.erro.guardar': "Não foi possível guardar. Tente outra vez.",
 } as const;
 
@@ -750,7 +752,9 @@ const en: Record<ChaveTexto, string> = {
   'pag.apagar': "Delete",
   'pag.apagarConfirmar': "Delete the page \"{nome}\"? It disappears from the website after publishing.",
   'pag.apagarPagina': "Delete page",
-  'pag.fixa': "Main page: cannot be deleted or change address.",
+  'pag.apagarFixaConfirmar': "Delete the main page \"{nome}\"? It disappears from the website after publishing, and the website menus and buttons may rely on it. To get it back after publishing, revert that publication in the History.",
+  'pag.fixa': "Main page: cannot change address.",
+  'pag.inicial': "Home page: cannot be deleted or change address.",
   'pag.copia': "{nome} (copy)",
   'pag.voltar': "Pages",
   'pag.separadorBlocos': "Blocks",
@@ -806,7 +810,7 @@ const en: Record<ChaveTexto, string> = {
   'pag.erro.ligacao': "Invalid link \"{valor}\": use a page of the website (e.g. /contacto) or an https:// address",
   'pag.erro.obrigatorio': "{bloco}: fill in \"{campo}\".",
   'pag.erro.fixo': "Fixed blocks cannot be deleted, hidden or reordered.",
-  'pag.erro.fixa': "This page cannot be deleted.",
+  'pag.erro.inicial': "The home page cannot be deleted.",
   'pag.erro.guardar': "Could not save. Please try again.",
 };
 

@@ -10,7 +10,7 @@ import { obterArmazem } from '../../nucleo/armazem';
 import { config, ehAdmin, interfacePainel } from '../../nucleo/config';
 import { itensSeguros } from '../../nucleo/itens';
 import { avisoDoUrl, estadoSeguro } from '../../nucleo/pagina';
-import { DEFS, ficheiroPagina, lerPagina, lerPaginas } from '../../nucleo/paginas';
+import { DEFS, ehInicial, ficheiroPagina, lerPagina, lerPaginas } from '../../nucleo/paginas';
 import { nomeLingua, rotulo, type Rotulo } from '../../i18n';
 import { svgIcone } from '../../ui/icones.js';
 
@@ -139,8 +139,8 @@ const nome = String(pagina.dados._nome ?? id);
         <div data-pg-painel="pagina" hidden>
           <div class="ed-campos" data-pg-campos-pagina></div>
           {
-            ehAdmin(Astro.locals) && !pagina.dados._fixa && (
-              <form method="post" action="/painel/paginas" class="pg-apagar" data-confirmar={t('pag.apagarConfirmar', { nome })}>
+            ehAdmin(Astro.locals) && !ehInicial(pagina.dados) && (
+              <form method="post" action="/painel/paginas" class="pg-apagar" data-confirmar={t(pagina.dados._fixa ? 'pag.apagarFixaConfirmar' : 'pag.apagarConfirmar', { nome })}>
                 <input type="hidden" name="__acao" value="apagar" />
                 <input type="hidden" name="id" value={id} />
                 <button class="btn btn-perigo" type="submit">{t('pag.apagarPagina')}</button>

@@ -22,7 +22,7 @@ const OUTRAS = config.linguas.conteudo.filter((l) => l !== PRINCIPAL);
 const MAX_BLOCOS = 60;
 const MAX_TEXTO = 6000;
 const CABECALHO =
-  ' Página do site (painel → Páginas). _nome: nome no painel; _caminho: endereço na língua principal;\n _ordem: posição na lista; _fixa: não se apaga nem muda de endereço.';
+  ' Página do site (painel → Páginas). _nome: nome no painel; _caminho: endereço na língua principal;\n _ordem: posição na lista; _fixa: não muda de endereço.';
 
 export function cfg() {
   if (!config.paginas) throw new ErroArmazem('painel-astro: a secção "paginas" não está ativa na config');
@@ -57,6 +57,9 @@ export async function lerPagina(armazem: Armazem, id: string): Promise<PaginaLid
   const texto = await armazem.ler(ficheiro);
   return texto === null ? null : { id, ficheiro, texto, dados: objeto(texto) };
 }
+
+/** A página inicial nunca se apaga (o site ficava sem "/"); as outras apagam-se todas, mesmo as `_fixa`. */
+export const ehInicial = (d: Dados): boolean => d._caminho === '/';
 
 export const listaBlocos = (d: Dados): Dados[] => (Array.isArray(d.blocos) ? (d.blocos as Dados[]).filter((b) => b && typeof b === 'object') : []);
 
@@ -164,9 +167,11 @@ export function validarPagina(o: {
   const nome = textoLimpo(e._nome, false).slice(0, 80);
   if (!nome) throw erro('pag.erro.nome');
   saida._nome = nome;
-  const caminho = original._fixa ? String(original._caminho) : normalizarCaminho(String(e._caminho ?? ''));
+  // A inicial também não muda de endereço: senão bastava mudá-lo para a poder apagar.
+  const fixa = !!original._fixa || ehInicial(original);
+  const caminho = fixa ? String(original._caminho) : normalizarCaminho(String(e._caminho ?? ''));
   const problema = erroCaminho(caminho, o.paginas, o.id);
-  if (problema && !(original._fixa && problema === 'pag.erro.caminhoReservado')) throw erro(problema, { caminho });
+  if (problema && !(fixa && problema === 'pag.erro.caminhoReservado')) throw erro(problema, { caminho });
   saida._caminho = caminho;
   if (original._ordem !== undefined) saida._ordem = original._ordem;
   if (original._fixa) saida._fixa = true;

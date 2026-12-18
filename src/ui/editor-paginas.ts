@@ -538,12 +538,12 @@ function iniciar(raiz: HTMLElement) {
 
   /* ---------- separador Página ---------- */
 
+  const fixa = cfg.pagina._fixa === true || cfg.pagina._caminho === '/';
   function desenharPagina() {
     const traduzido = lingua !== cfg.principal;
     const k = (nome: string) => (traduzido ? `${nome}_${lingua}` : nome);
     const sufixo = traduzido ? ` (${lingua.toUpperCase()})` : '';
     const ajudaLingua = traduzido ? tx('pag.emLingua', { lingua: cfg.nomesLinguas[lingua] ?? lingua, principal: cfg.nomesLinguas[cfg.principal] ?? cfg.principal }) : '';
-    const fixa = pagina._fixa === true;
     camposPagina.replaceChildren(
       campoTexto({
         id: 'pg-nome',

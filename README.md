@@ -27,7 +27,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 O site tem de usar o adaptador `@astrojs/cloudflare` 14 (`npm install @astrojs/cloudflare@14`). O 15 troca o `wrangler.jsonc` por `cloudflare.config.ts` e o painel ainda não o suporta.
 
 ```bash
-npm install github:valterosa/painel-astro#v0.11.0
+npm install github:valterosa/painel-astro#v0.12.0
 ```
 
 ```js
@@ -259,7 +259,7 @@ const paginas = defineCollection({
 _nome: "Sobre"          # nome no painel
 _caminho: "/sobre"      # endereço na língua principal (/en/sobre nas outras)
 _ordem: "2"
-_fixa: true             # opcional: não se apaga nem muda de endereço
+_fixa: true             # opcional: não muda de endereço
 seo_titulo: "Sobre nós"
 blocos:
   - tipo: "texto"
@@ -270,6 +270,8 @@ blocos:
 O pacote gera as rotas (`/[...caminho]`, no build) para todas as páginas e línguas; o site não tem `src/pages/` para elas. As outras rotas do site (ex.: `/imoveis/[slug]`) têm prioridade sobre uma página com o mesmo endereço: ponha-as em `paginas.reservados` (ex.: `['/imoveis/', '/favoritos']`; terminado em `/` reserva tudo por baixo) para o painel não as deixar usar.
 
 No painel, **Guardar** valida a página (blocos conhecidos, ligações, fixos no lugar, endereço livre) e grava o YAML e as fotografias novas (`paginas.pastaImagens`, por omissão `src/assets/paginas`) num só commit. O ficheiro é alterado bloco a bloco: o que não muda fica igual. A pré-visualização é desenhada no momento (`/painel/previsualizar/<id>`), com o rascunho.
+
+O administrador pode apagar qualquer página, exceto a inicial (`/`). Numa página `_fixa`, o painel avisa que os menus e botões do site podem contar com ela: o código do site deve esconder as ligações para páginas que já não existem. Uma página apagada e publicada recupera-se no Histórico.
 
 Opções: `paginas: { blocos, moldura, colecao, pastaImagens, reservados }` (todas com valores por omissão).
 
