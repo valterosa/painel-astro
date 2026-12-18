@@ -15,7 +15,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
 | 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0), cabeçalhos de segurança (v0.7.0), HTML nos `.md` (v0.8.0), chaves do Access (v0.8.1), testes automáticos e dependências (v0.8.2). **Antes de abrir a Reis ao público.** |
 | 4B. Publicação por item e papéis | Feita (v0.9.0). Em uso na Reis, com os papéis testados em produção em 18/12/2026. |
-| 4C. Módulo de listagens | Feita no pacote (v0.10.0). Falta instalar na Reis: a migração está feita e testada numa cópia do site. |
+| 4C. Módulo de listagens | Feita (v0.10.0). Na Reis desde 18/12/2026; falta confirmar em produção a publicação de um imóvel com fotografias. |
 | 4D. Módulo de blog | Por começar |
 | 4E. Extras | Por começar |
 
@@ -69,7 +69,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 - **Páginas:** blocos, biblioteca, reordenar, ocultar, duplicar, páginas novas, SEO por página, pré-visualização do rascunho em 3 ecrãs e em todas as línguas.
 - **Mensagens:** caixa de entrada em D1, opcional, com receção de formulários protegida (Turnstile, limites) e limpeza diária.
 
-**Específico da Reis:** até à v0.10.0 estar instalada, a secção Imóveis (formulário e galeria próprios) vive no `reis-site`. Depois passa a ser só configuração.
+**Específico da Reis:** desde a v0.10.0, a secção Imóveis é só configuração.
 
 ### Limites conhecidos
 
@@ -207,8 +207,9 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 - [x] Procura e filtros na lista do painel.
 - [x] Componentes base para o site: lista, filtros e ficha.
 - [x] Listagem de bicicletas no `exemplo/`, só com configuração.
-- [ ] Instalar a v0.10.0 na Reis. Testado numa cópia do site em 18/12/2026: as 81 páginas públicas ficam iguais, guardar sem mexer não altera o ficheiro, e saem 8 ficheiros próprios (865 linhas).
-- [ ] Confirmar em produção, com a Reis: carregar fotografias, ordenar, publicar um imóvel.
+- [x] Instalar a v0.10.0 na Reis (18/12/2026): as 81 páginas públicas mantêm o mesmo HTML, exceto os estilos, e saem 8 ficheiros próprios (865 linhas).
+- [x] Confirmar em produção na Reis (18/12/2026): lista, miniaturas, carregar 2 fotografias, mudar a capa, guardar a ordem e descartar.
+- [ ] Confirmar em produção na Reis: publicar um imóvel com fotografias novas.
 
 **Pronto quando:** a Reis usa o módulo sem perder funções, e o `exemplo/` tem uma listagem que não é de casas, só com configuração.
 
