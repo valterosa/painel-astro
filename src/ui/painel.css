@@ -455,6 +455,15 @@ body.pagina-larga { height: 100dvh; display: flex; flex-direction: column; overf
 .pg-linha-acoes { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
 .pg-linha-acoes form { margin: 0; }
 .pg-perigo { color: var(--vermelho); }
+.pg-apagar { margin: 1.25rem 0 0; padding: 0 1rem 1rem; }
+.ut-novo h2 { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.ut-novo div { align-items: flex-end; }
+.ut-novo label { flex: 1 1 200px; margin: 0; font-size: 0.9rem; }
+.ut-novo label:has(select) { flex: 0 1 170px; }
+.ut-novo input, .ut-novo select { width: 100%; min-width: 0; margin-top: 0.3rem; font: inherit; font-weight: 400; padding: 0.5rem 0.7rem; border: 1px solid var(--fio); border-radius: 8px; background: var(--branco); }
+.ut-quem { min-width: 0; overflow-wrap: anywhere; }
+.ut-quem strong, .ut-quem small { display: block; }
+.ut-quem small { color: var(--cinza); }
 
 .pg-titulo { font-size: 0.95rem; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-erro { background: var(--vermelho-fundo); color: var(--vermelho); }

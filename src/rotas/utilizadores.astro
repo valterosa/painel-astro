@@ -1,0 +1,112 @@
+---
+/* Quem entra no painel: acrescentar, mudar o papel e retirar (só o administrador). As ações vão para api/utilizadores.ts. */
+import Painel from '../ui/Painel.astro';
+import { listarUtilizadores, type Utilizador } from '../modulos/utilizadores';
+import { papeisAtivos, utilizadoresFixos } from '../nucleo/acesso';
+import { obterArmazem } from '../nucleo/armazem';
+import { config, ehAdmin, interfacePainel } from '../nucleo/config';
+import { avisoDoUrl, estadoSeguro } from '../nucleo/pagina';
+
+export const prerender = false;
+
+const { lingua, t } = interfacePainel(Astro.locals);
+if (!ehAdmin(Astro.locals)) return new Response(t('papel.soAdmin'), { status: 403 });
+const eu = Astro.locals.painel?.email ?? '';
+
+let lista: Utilizador[] | null = null;
+try {
+  lista = await listarUtilizadores();
+} catch (e) {
+  console.error('[painel] utilizadores', e);
+}
+const naLista = new Set((lista ?? []).map((u) => u.email));
+const fixos = utilizadoresFixos();
+// Quem passou a administrador no Worker manda sobre o que está na lista.
+const adminsFixos = new Set(fixos.filter((u) => u.papel === 'administrador').map((u) => u.email));
+const linhas = [
+  ...fixos.filter((u) => u.papel === 'administrador' || !naLista.has(u.email)).map((u) => ({ ...u, nome: '', criado: '', fixo: true })),
+  ...(lista ?? []).filter((u) => !adminsFixos.has(u.email)).map((u) => ({ ...u, fixo: false })),
+];
+const estado = await estadoSeguro(obterArmazem(Astro.url));
+const convite = (email: string) =>
+  `mailto:${email}?subject=${encodeURIComponent(t('util.conviteAssunto', { site: config.site.nome }))}&body=${encodeURIComponent(t('util.conviteTexto', { site: config.site.nome, endereco: `${Astro.url.origin}/painel`, email }))}`;
+const dia = (iso: string) => new Date(iso).toLocaleDateString(lingua === 'pt' ? 'pt-PT' : 'en-GB', { timeZone: 'Europe/Lisbon', day: 'numeric', month: 'long', year: 'numeric' });
+const nomePapel = (p: string) => t(p === 'administrador' ? 'papel.administrador' : 'papel.editor');
+---
+
+<Painel titulo={t('util.titulo')} estado={estado} aviso={avisoDoUrl(Astro.url, lingua)}>
+  <div class="cabecalho">
+    <div>
+      <h1>{t('util.titulo')}</h1>
+      <p>{t('util.descricao')}</p>
+    </div>
+  </div>
+
+  {!papeisAtivos() && <div class="aviso aviso-erro" role="status">{t('util.semAdmins')}</div>}
+  {!lista && <div class="aviso aviso-erro" role="alert">{t('util.semBase')}</div>}
+
+  {
+    lista && (
+      <form method="post" action="/painel/api/utilizadores" class="pg-nova ut-novo">
+        <input type="hidden" name="acao" value="acrescentar" />
+        <h2>{t('util.novo')}</h2>
+        <div>
+          <label>
+            {t('util.email')}
+            <input type="email" name="email" required maxlength="254" autocomplete="off" />
+          </label>
+          <label>
+            {t('util.nome')}
+            <input name="nome" maxlength="80" autocomplete="off" />
+          </label>
+          <label>
+            {t('util.papel')}
+            <select name="papel">
+              <option value="editor">{t('papel.editor')}</option>
+              <option value="administrador">{t('papel.administrador')}</option>
+            </select>
+          </label>
+          <button class="btn btn-azul" type="submit">+ {t('util.acrescentar')}</button>
+        </div>
+        <p class="ajuda">{t('util.papeisAjuda')}</p>
+        <p class="ajuda">{t('util.accessAjuda')}</p>
+      </form>
+    )
+  }
+
+  <ul class="pg-lista">
+    {
+      linhas.map((u) => (
+        <li class="pg-linha">
+          <div class="ut-quem">
+            <strong>{u.nome || u.email}</strong>
+            <small>
+              {u.nome && `${u.email} · `}
+              {u.fixo ? t('util.fixo') : t('util.desde', { data: dia(u.criado) })}
+            </small>
+          </div>
+          <div class="pg-linha-acoes">
+            <span class:list={['etq', u.papel === 'administrador' && 'etq-ouro']}>{nomePapel(u.papel)}</span>
+            {u.email === eu && <span class="etq etq-verde">{t('util.eu')}</span>}
+            {!u.fixo && u.email !== eu && (
+              <>
+                <a class="btn btn-pequeno btn-texto" href={convite(u.email)}>{t('util.avisar')}</a>
+                <form method="post" action="/painel/api/utilizadores" data-confirmar={u.papel === 'editor' ? t('util.tornarAdminConfirmar', { email: u.email }) : t('util.tornarEditorConfirmar', { email: u.email })}>
+                  <input type="hidden" name="acao" value="papel" />
+                  <input type="hidden" name="email" value={u.email} />
+                  <input type="hidden" name="papel" value={u.papel === 'editor' ? 'administrador' : 'editor'} />
+                  <button class="btn btn-pequeno btn-texto" type="submit">{u.papel === 'editor' ? t('util.tornarAdmin') : t('util.tornarEditor')}</button>
+                </form>
+                <form method="post" action="/painel/api/utilizadores" data-confirmar={t('util.retirarConfirmar', { email: u.email })}>
+                  <input type="hidden" name="acao" value="retirar" />
+                  <input type="hidden" name="email" value={u.email} />
+                  <button class="btn btn-pequeno btn-texto pg-perigo" type="submit">{t('util.retirar')}</button>
+                </form>
+              </>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</Painel>

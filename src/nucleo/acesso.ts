@@ -1,4 +1,5 @@
 import { PAINEL_ACCESS_AUD, PAINEL_ACCESS_EQUIPA, PAINEL_ADMINS, PAINEL_EMAILS } from 'astro:env/server';
+import { config } from 'virtual:painel/config';
 import type { ChaveTexto } from '../i18n';
 import { verificarToken } from './token-acesso';
 
@@ -13,6 +14,9 @@ import { verificarToken } from './token-acesso';
  *
  * PAINEL_ADMINS diz quem é administrador; as outras pessoas são editoras. Sem essa variável, todas são
  * administradoras, como antes de haver papéis.
+ *
+ * Com `utilizadores` na config e PAINEL_ADMINS definida, só entra quem está em PAINEL_ADMINS, em PAINEL_EMAILS
+ * ou na lista de /painel/utilizadores (modulos/utilizadores.ts).
  */
 
 export type Papel = 'administrador' | 'editor';
@@ -35,6 +39,16 @@ const lista = (valor: string | undefined) =>
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
 
+/** Há administradores definidos no Worker? Sem eles, quem passa no Access é administrador e a lista não se aplica. */
+export const papeisAtivos = (): boolean => PAINEL_ADMINS !== undefined;
+
+/** As pessoas definidas nas variáveis do Worker, que não se mudam no painel. */
+export function utilizadoresFixos(): { email: string; papel: Papel }[] {
+  const admins = [...new Set(lista(PAINEL_ADMINS))];
+  const outros = [...new Set(lista(PAINEL_EMAILS))].filter((e) => !admins.includes(e));
+  return [...admins.map((email) => ({ email, papel: 'administrador' as const })), ...outros.map((email) => ({ email, papel: 'editor' as const }))];
+}
+
 export async function verificarAcesso(request: Request, url: URL): Promise<Acesso> {
   const dominio = dominioAcesso();
   if (!dominio || !PAINEL_ACCESS_AUD) {
@@ -56,6 +70,21 @@ export async function verificarAcesso(request: Request, url: URL): Promise<Acess
   if (!email) return { tipo: 'recusado', motivo: 'acesso.expirou' };
   const permitidos = lista(PAINEL_EMAILS);
   const admins = lista(PAINEL_ADMINS);
+  if (config.utilizadores && papeisAtivos()) {
+    // Primeiro os do Worker: entram mesmo que a base falhe.
+    if (admins.includes(email)) return { tipo: 'ok', email, papel: 'administrador' };
+    let papel: Papel | null;
+    try {
+      // Só se carrega com o módulo ligado: o middleware também corre na build, em sites sem D1.
+      const { papelNaLista } = await import('../modulos/utilizadores');
+      papel = await papelNaLista(email);
+    } catch (e) {
+      console.error('[painel] utilizadores', e);
+      return { tipo: 'recusado', motivo: 'acesso.naoConfirmado' };
+    }
+    papel ??= permitidos.includes(email) ? 'editor' : null;
+    return papel ? { tipo: 'ok', email, papel } : { tipo: 'recusado', motivo: 'acesso.emailRecusado' };
+  }
   if (permitidos.length > 0 && !permitidos.includes(email) && !admins.includes(email)) {
     return { tipo: 'recusado', motivo: 'acesso.emailRecusado' };
   }

@@ -13,6 +13,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
   - em `astro dev`, modo local: grava diretamente nos ficheiros.
 - **Publicação por item:** cada página ou entrada mostra se está publicada, nova, alterada ou apagada, e publica-se ou descarta-se sozinha. Há um histórico, com reversão.
 - **Papéis:** administrador e editor.
+- **Utilizadores (opcional):** página onde o administrador dá e retira acesso ao painel e escolhe o papel de cada pessoa.
 - **Textos (editor visual):** a página do site aparece numa moldura e escreve-se por cima dos elementos com `data-ed`.
 - **Páginas feitas de blocos (opcional):** cada página é uma lista de blocos que o cliente reordena, esconde, duplica e apaga; também cria páginas novas, com pré-visualização do rascunho em 3 tamanhos de ecrã e em todas as línguas.
 - **Coleções (formulários automáticos):** cada coleção do `content.config.ts` passa a ser uma secção do painel, com lista e formulário, sem código de painel.
@@ -26,7 +27,7 @@ A interface está em **português e inglês**, e cada pessoa escolhe a língua n
 O site tem de usar o adaptador `@astrojs/cloudflare` 14 (`npm install @astrojs/cloudflare@14`). O 15 troca o `wrangler.jsonc` por `cloudflare.config.ts` e o painel ainda não o suporta.
 
 ```bash
-npm install github:valterosa/painel-astro#v0.10.0
+npm install github:valterosa/painel-astro#v0.11.0
 ```
 
 ```js
@@ -140,7 +141,7 @@ Em `astro dev` não há rascunho, por isso nada disto aparece.
 
 ## Papéis
 
-Com `PAINEL_ADMINS` definida, quem não está na lista é **editor**: edita, publica e descarta conteúdos, mas não apaga páginas, não reverte publicações e não mexe no que a config marcar com `soAdmin`:
+Com `PAINEL_ADMINS` definida, quem não está na lista é **editor**: edita, publica e descarta conteúdos, mas não apaga páginas nem entradas (salvo nas coleções com `apagar: true`), não reverte publicações e não mexe no que a config marcar com `soAdmin`:
 
 ```ts
 colecoes: {
@@ -153,6 +154,23 @@ colecoes: {
 - **Publicar tudo** e **Descartar tudo** incluem o rascunho inteiro, também o que for `soAdmin`.
 - Um administrador entra mesmo que não esteja em `PAINEL_EMAILS`. Tem sempre de passar pelo Access.
 - Nas secções próprias do site, use `ehAdmin(Astro.locals)` de `painel-astro/nucleo`.
+
+## Utilizadores
+
+Com `utilizadores: {}` na config, o administrador tem a página **Utilizadores** (`/painel/utilizadores`): dá acesso a um email, muda o papel e retira o acesso. O efeito é imediato.
+
+```ts
+utilizadores: {},   // { binding, tabela }: por omissão a base D1 das mensagens e a tabela `utilizadores`
+```
+
+A lista fica numa base D1, nunca no GitHub, e a tabela é criada sozinha. Um site sem mensagens precisa de uma ligação D1 (por omissão `PAINEL`) no `wrangler.jsonc`.
+
+- **`PAINEL_ADMINS` é obrigatória.** Esses administradores entram sempre, mesmo que a base falhe, e não se mudam no painel. Sem a variável, a lista não se aplica e a página avisa.
+- **Ao ligar o módulo num site com `PAINEL_ADMINS`, só entra quem está em `PAINEL_ADMINS`, em `PAINEL_EMAILS` ou na lista.** Quem era editor só por passar no Access fica de fora até ser acrescentado. Quem está em `PAINEL_EMAILS` é editor e só se retira no Worker.
+- **O Cloudflare Access continua a fazer o login.** Se a política do Access só aceitar certos emails, um email novo também tem de ser posto lá. Para não o fazer pessoa a pessoa, a política da aplicação de `/painel` pode aceitar qualquer email com código (One-time PIN), e é esta lista que decide quem entra. Não o faça numa aplicação do Access que proteja também outras partes do site: o resto ficava aberto.
+- Ninguém muda o seu próprio acesso.
+
+O item aparece no fim do menu, só para administradores. Para o pôr noutro lugar, use `'utilizadores'` em `menu`.
 
 ## Textos das páginas
 
@@ -276,7 +294,8 @@ Cada coleção do `content.config.ts` aparece no painel em `/painel/c/<coleção
 - Ao gravar, só os campos que mudam são reescritos. Gravar sem mexer deixa o ficheiro igual.
 - Ficheiros em subpastas (ex.: `perguntas/pt/01.md`) aparecem agrupados. Uma entrada nova pede a subpasta.
 - Uma entrada nova recebe o número seguinte (`07.yaml`) se os ficheiros forem numerados. Caso contrário, o nome vem do título. Depois o nome do ficheiro nunca muda.
-- Apagar só aparece com `apagar: true`.
+- O administrador pode apagar entradas. Com `apagar: true` o editor também pode; com `apagar: false`, ninguém. Use `false` quando o código do site conta com certas entradas (ex.: páginas legais com ligação fixa no rodapé). Uma coleção `unico` nunca se apaga.
+- Uma entrada usada por outro conteúdo (ex.: o consultor de um imóvel) não se apaga: o painel diz onde é usada.
 - O texto de um `.md` não aceita HTML (ver [HTML nos ficheiros .md](#html-nos-ficheiros-md)).
 
 O que o esquema não diz vai em **pistas** na `painel.config.ts`. Tudo é opcional:
@@ -292,7 +311,7 @@ colecoes: {
     titulo: 'nome', resumo: ['cargo'], miniatura: 'foto', ordem: 'ordem',
     idDe: 'nome',                      // nome do ficheiro de uma entrada nova; também ['titulo', 'localidade']
     verNoSite: '/equipa/{id}',
-    apagar: true,
+    apagar: true,                      // o editor também apaga; por omissão só o administrador
     campos: {
       foto: { tipo: 'imagem', pasta: 'src/assets/equipa' },
       bio: { tipo: 'texto-longo', rotulo: { pt: 'Apresentação' }, ajuda: { pt: 'Uma linha em branco entre parágrafos.' } },

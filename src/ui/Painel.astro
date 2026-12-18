@@ -46,6 +46,8 @@ if (config.menuAutomatico) {
     else brutos.push({ titulo: null, itens: [m] });
   }
 }
+// Utilizadores: só para o administrador, no fim, se a config não lhe der outro lugar.
+if (config.utilizadores && !brutos.some((g) => g.itens.includes('utilizadores'))) brutos.push({ titulo: null, itens: ['utilizadores'] });
 const todos = brutos.flatMap((g) => g.itens);
 
 // Número de mensagens por ler, para o menu (uma falha aqui não impede a página de abrir).
@@ -55,11 +57,12 @@ if (db) porLer = await contarPorLer(db).catch(() => 0);
 
 const ativo = (prefixo: string) => caminho === prefixo || caminho.startsWith(prefixo + '/');
 const entrada = (bruto: Item) => {
-  const item = typeof bruto === 'string' && !['textos', 'mensagens', 'paginas'].includes(bruto) ? entradaMenu(bruto, admin) : bruto;
+  const item = typeof bruto === 'string' && !['textos', 'mensagens', 'paginas', 'utilizadores'].includes(bruto) ? entradaMenu(bruto, admin) : bruto;
   if (!item) return [];
   if (item === 'textos') return { caminho: '/painel/textos', nome: t('menu.textos'), icone: 'textos', ativo: ativo('/painel/textos'), contador: 0 };
   if (item === 'paginas') return { caminho: '/painel/paginas', nome: t('menu.paginas'), icone: 'blocos', ativo: ativo('/painel/paginas'), contador: 0 };
   if (item === 'mensagens') return { caminho: '/painel/mensagens', nome: t('menu.mensagens'), icone: 'mensagens', ativo: ativo('/painel/mensagens'), contador: porLer };
+  if (item === 'utilizadores') return admin ? { caminho: '/painel/utilizadores', nome: t('menu.utilizadores'), icone: 'cadeado', ativo: ativo('/painel/utilizadores'), contador: 0 } : [];
   if (typeof item === 'string') return [];
   const marcado = ativo(item.ativo ?? item.caminho) || (config.inicio === item.caminho && caminho === '/painel');
   return { caminho: item.caminho, nome: rotulo(item.rotulo, lingua), icone: item.icone ?? 'pasta', ativo: marcado, contador: 0 };

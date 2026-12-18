@@ -48,6 +48,8 @@ export default definirPainel({
       },
     },
   },
+  // Painel → Utilizadores, na mesma base D1 das mensagens.
+  utilizadores: {},
   // Em `astro dev` usa-se a chave de teste do Turnstile; num site real, aqui fica a chave pública dele.
   mensagens: { turnstile: '1x00000000000000000000AA', limite: 'LIMITE_FORMULARIOS' },
 });

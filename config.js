@@ -11,7 +11,7 @@
 
 import { ICONES } from './src/ui/icones.js';
 
-const MODULOS = new Set(['textos', 'mensagens', 'paginas']);
+const MODULOS = new Set(['textos', 'mensagens', 'paginas', 'utilizadores']);
 const NOME_COLECAO = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
 const TIPOS_CAMPO = new Set(['texto', 'texto-longo', 'numero', 'booleano', 'data', 'escolha', 'escolhas', 'lista', 'imagem', 'referencia', 'email', 'telefone', 'url', 'oculto']);
 
@@ -63,6 +63,16 @@ export function definirPainel(entrada) {
     for (const c of Object.keys(mensagens.extras)) if (!/^[a-z_][a-z0-9_]*$/.test(c)) erro(`mensagens.extras: nome de coluna inválido "${c}"`);
   }
 
+  // Pessoas com acesso ao painel, na mesma base D1 das mensagens se não se disser outra.
+  const utilizadores = entrada.utilizadores
+    ? {
+        binding: entrada.utilizadores.binding ?? (mensagens ? mensagens.binding : 'PAINEL'),
+        tabela: entrada.utilizadores.tabela ?? 'utilizadores',
+      }
+    : false;
+  if (utilizadores && !/^[a-z_][a-z0-9_]*$/.test(utilizadores.tabela)) erro('utilizadores.tabela só pode ter letras minúsculas, algarismos e _');
+  if (utilizadores && mensagens && utilizadores.binding === mensagens.binding && utilizadores.tabela === mensagens.tabela) erro('utilizadores.tabela tem de ser diferente de mensagens.tabela');
+
   const colecoes = lerColecoes(entrada.colecoes, erro);
   const itens = juntarGalerias(lerItens(entrada.itens, erro), colecoes);
 
@@ -94,6 +104,7 @@ export function definirPainel(entrada) {
       if (!MODULOS.has(item) && !NOME_COLECAO.test(item)) erro(`menu: entrada inválida "${item}"`);
       if (!MODULOS.has(item) && colecoes.excluir.includes(item)) erro(`menu tem a coleção "${item}", que está em colecoes.excluir`);
       if (item === 'mensagens' && !mensagens) erro('menu tem "mensagens" mas falta a secção mensagens');
+      if (item === 'utilizadores' && !utilizadores) erro('menu tem "utilizadores" mas falta a secção utilizadores');
       if (item === 'textos' && !textos) erro('menu tem "textos" mas textos está desligado');
       if (item === 'paginas' && !paginas) erro('menu tem "paginas" mas falta a secção paginas');
     } else if (!item?.caminho?.startsWith('/painel/') || !item.rotulo) {
@@ -125,6 +136,7 @@ export function definirPainel(entrada) {
     menuAutomatico,
     textos,
     mensagens,
+    utilizadores,
     paginas,
     colecoes,
     itens,
@@ -183,7 +195,7 @@ function lerColecoes(entrada, erro) {
     if (!c || typeof c !== 'object') erro(`${onde} tem de ser um objeto`);
     if (c.caminho !== undefined) {
       if (!/^\/painel\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(c.caminho)) erro(`${onde}.caminho tem de ser um endereço /painel/… (letras minúsculas, algarismos e -)`);
-      if (/^\/painel\/(c|textos|mensagens|publicar|descartar|alteracoes|historico|reverter|ficheiro|lingua|api)(\/|$)/.test(c.caminho)) erro(`${onde}.caminho "${c.caminho}" já é usado pelo painel`);
+      if (/^\/painel\/(c|textos|mensagens|publicar|descartar|alteracoes|historico|reverter|utilizadores|ficheiro|lingua|api)(\/|$)/.test(c.caminho)) erro(`${onde}.caminho "${c.caminho}" já é usado pelo painel`);
       if (caminhos.has(c.caminho)) erro(`${onde}.caminho "${c.caminho}" repetido`);
       caminhos.add(c.caminho);
     }
@@ -192,6 +204,7 @@ function lerColecoes(entrada, erro) {
     if (c.verNoSite !== undefined && !c.verNoSite.startsWith('/')) erro(`${onde}.verNoSite tem de começar por / (ex.: "/equipa/{id}")`);
     if (c.resumo !== undefined && !Array.isArray(c.resumo)) erro(`${onde}.resumo é uma lista de campos`);
     if (c.soAdmin !== undefined && typeof c.soAdmin !== 'boolean') erro(`${onde}.soAdmin é true ou false`);
+    if (c.apagar !== undefined && typeof c.apagar !== 'boolean') erro(`${onde}.apagar é true ou false`);
     const campos = {};
     for (const [campo, p] of Object.entries(c.campos ?? {})) {
       const ondeCampo = `${onde}.campos.${campo}`;
@@ -219,7 +232,7 @@ function lerColecoes(entrada, erro) {
       const galeria = lerListagem(c.listagem, `${onde}.listagem`, erro);
       if (galeria) galerias.push(galeria);
     }
-    definidas[nome] = { ...c, apagar: c.apagar === true, campos };
+    definidas[nome] = { ...c, campos };
   }
   if (new Set(galerias).size !== galerias.length) erro('cada listagem precisa da sua coleção de fotografias (listagem.galeria.colecao repetida)');
   for (const g of galerias) if (definidas[g]) erro(`colecoes.${g} é a galeria de uma listagem: edita-se dentro de cada entrada e não tem pistas`);

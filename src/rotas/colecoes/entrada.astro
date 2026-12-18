@@ -26,7 +26,7 @@ import {
   valoresIniciais,
 } from '../../nucleo/colecoes';
 import { ehAdmin, interfacePainel } from '../../nucleo/config';
-import { itensSeguros } from '../../nucleo/itens';
+import { itensSeguros, quemUsa } from '../../nucleo/itens';
 import type { Dados } from '../../nucleo/conteudo';
 import { alteracoesApagarFotos, lerFotografias, ligado, valoresDoPainel } from '../../nucleo/listagem';
 import type { Erros } from '../../nucleo/formulario';
@@ -80,6 +80,11 @@ if (Astro.request.method === 'POST') {
   try {
     if (form.get('__acao') === 'apagar') {
       if (!colecao.apagar || !atual) return new Response(null, { status: 403 });
+      const usos = await quemUsa(armazem, atual.caminho, lingua);
+      if (usos.length > 0) {
+        const nomes = usos.slice(0, 5).map((u) => `${u.nome} (${u.seccao})`).join(', ') + (usos.length > 5 ? '…' : '');
+        throw new ErroArmazem(t('col.apagarUsado', { nomes }));
+      }
       const fotos = await lerFotografias(armazem, completa, id);
       await armazem.gravar([...alteracoesApagar(completa, atual), ...alteracoesApagarFotos(completa, id, fotos)], `${nomeColecao}: apagar ${id}`, autor);
       return Astro.redirect(comAviso(colecao.caminho, 'entrada-apagada'), 303);
@@ -161,7 +166,7 @@ const fotos = atual && listagem?.galeria ? await lerFotografias(armazem, colecao
     colecao.apagar && atual && (
       <form method="post" class="apagar-entrada" data-confirmar={t('col.apagarConfirmar', { nome: nomeEntrada || id })}>
         <input type="hidden" name="__acao" value="apagar" />
-        <button class="btn btn-texto" type="submit">{t('col.apagar')}</button>
+        <button class="btn btn-perigo" type="submit">{t('col.apagar')}</button>
       </form>
     )
   }

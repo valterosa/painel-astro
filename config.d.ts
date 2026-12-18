@@ -16,7 +16,7 @@ export type NomeIcone =
   | 'medalha' | 'empresa' | 'documento' | 'definicoes' | 'pasta' | 'imagem' | 'etiqueta' | 'calendario'
   | 'blocos' | 'titulo' | 'lista' | 'chamada' | 'estrela' | 'video' | 'mapa' | 'procurar' | 'formulario' | 'instagram';
 
-/** Um item do menu: módulo ("textos", "mensagens"), nome de uma coleção ou secção própria do site. */
+/** Um item do menu: módulo ("textos", "mensagens", "paginas", "utilizadores"), nome de uma coleção ou secção própria do site. */
 export type ItemMenu = string | EntradaMenu;
 
 /** Grupo do menu lateral, com um título por cima (ex.: "Dia a dia"). */
@@ -92,7 +92,7 @@ export interface PistaColecao {
   verNoSite?: string;
   /** Só o administrador abre, muda e publica esta secção (ver PAINEL_ADMINS no README). */
   soAdmin?: boolean;
-  /** Deixar apagar entradas (por omissão, não). */
+  /** Quem apaga entradas: por omissão só o administrador; `true`, também o editor; `false`, ninguém. */
   apagar?: boolean;
   /** Coleção de um só ficheiro: o nome dele sem extensão (ex.: "site"). Abre o formulário direto. */
   unico?: string;
@@ -246,6 +246,12 @@ export interface ConfigPainel {
     /** Nome do Rate Limiting binding que limita os formulários por visitante (wrangler.jsonc → ratelimits). */
     limite?: string | null;
   };
+  /** Página Utilizadores, onde o administrador gere quem entra no painel. Precisa de uma base D1 e de PAINEL_ADMINS. Ver README. */
+  utilizadores?: {
+    /** Ligação D1 (por omissão a das mensagens, ou PAINEL). */
+    binding?: string;
+    tabela?: string;
+  };
   armazem?: {
     /** Ramo onde o painel grava antes de publicar. */
     rascunho?: string;
@@ -261,7 +267,7 @@ export interface ConfigCompleta {
   menu: (ItemMenu | GrupoMenu)[];
   /** Sem menu na config: as coleções automáticas entram no fim. */
   menuAutomatico: boolean;
-  colecoes: { automaticas: boolean; excluir: string[]; definidas: Record<string, PistaColecao & { apagar: boolean; campos: Record<string, PistaCampo> }> };
+  colecoes: { automaticas: boolean; excluir: string[]; definidas: Record<string, PistaColecao & { campos: Record<string, PistaCampo> }> };
   textos:
     | false
     | { pastas: string[]; paginas: string; componentes: string; permitidos: string[]; rotulos: Record<string, Rotulo>; verificar: boolean };
@@ -278,6 +284,7 @@ export interface ConfigCompleta {
         turnstile: string | null;
         limite: string | null;
       };
+  utilizadores: false | { binding: string; tabela: string };
   paginas: false | { blocos: string; moldura: string; colecao: string; pastaImagens: string; reservados: string[] };
   itens: Record<string, ConfigItem>;
   armazem: { rascunho: string; pastas: string[] };

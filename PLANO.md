@@ -1,6 +1,6 @@
 # Painel reutilizável para sites Astro: plano
 
-Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.10.0**.
+Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.11.0**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
 Última revisão: 18 de dezembro de 2026.
 
@@ -58,7 +58,7 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 | Versões | Cada site fixa uma tag; atualizar é um passo consciente |
 | Estilos | O cliente não mexe em cores nem margens |
 
-## 3. O que já existe (v0.10.0)
+## 3. O que já existe (v0.11.0)
 
 - **Base:** integração Astro, rotas `/painel/**`, middleware de acesso, configuração validada, interface PT/EN, menu lateral por grupos.
 - **Armazém:** GitHub em produção (ramo `painel-rascunho`), com GitHub App ou token, ficheiros locais em `astro dev`.
@@ -67,12 +67,16 @@ Interface do painel em **PT e EN** (escolhida por cada pessoa). O conteúdo do s
 - **Listagens:** coleção com galeria, capa, estado, destaque, preço, referência automática, procura e filtros, e componentes base para o site.
 - **Publicação por item:** estado, publicar e descartar cada item, histórico com reversão, e papéis de administrador e editor.
 - **Páginas:** blocos, biblioteca, reordenar, ocultar, duplicar, páginas novas, SEO por página, pré-visualização do rascunho em 3 ecrãs e em todas as línguas.
+- **Utilizadores:** o administrador dá e retira acesso ao painel, com a lista em D1.
+- **Apagar:** o administrador apaga entradas de qualquer coleção, exceto as que a config protege ou que outro conteúdo usa.
 - **Mensagens:** caixa de entrada em D1, opcional, com receção de formulários protegida (Turnstile, limites) e limpeza diária.
 
 **Específico da Reis:** desde a v0.10.0, a secção Imóveis é só configuração.
 
 ### Limites conhecidos
 
+- Dar acesso em Utilizadores não muda a política do Cloudflare Access: se ela só aceitar certos emails, o novo tem de ser posto lá também.
+- As páginas com `_fixa` não se apagam no painel.
 - O corpo de um `.md` edita-se numa caixa de texto simples, sem formatação.
 - Nas coleções, objetos e listas de objetos não se editam no formulário (ficam como estão no ficheiro).
 - Os blocos não têm variantes nem campos de vídeo ou de ficheiro.
@@ -287,7 +291,7 @@ painel-astro/
     blocos/               # definirBloco, campo.*, RenderBlocos, Imagem, rota das páginas
     listagens/            # componentes e leitura das listagens para o site
     textos/               # marca(), textosPagina()
-    modulos/mensagens.ts  # módulo opcional (D1)
+    modulos/              # módulos opcionais em D1: mensagens, utilizadores
     rotas/                # páginas e API injetadas (/painel/**)
     ui/                   # moldura, formulários, editores, CSS
     i18n/                 # textos da interface (PT/EN)

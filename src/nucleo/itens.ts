@@ -1,5 +1,5 @@
 import { config } from './config';
-import { colecoes, humanizar, rotuloColecao, TITULOS, urlEntrada, type Colecao } from './colecoes';
+import { colecoes, humanizar, referenciasIncertas, rotuloColecao, TITULOS, urlEntrada, type Colecao } from './colecoes';
 import { objeto, resolver, separar, type Dados } from './conteudo';
 import type { Armazem, Estado, Ficheiro, Mudanca, Publicacao, ResultadoPublicar, ResultadoReverter } from './armazem';
 import { rotulo, t, type LinguaPainel } from '../i18n';
@@ -222,6 +222,28 @@ function referencias(caminho: string, d: Dados): { pasta: string; id: string }[]
   }
   for (const [pasta, i] of Object.entries(config.itens)) for (const r of i.relacionados ?? []) if (idEm(r.pasta, caminho) !== null) juntar(pasta, d[r.campo]);
   return saida;
+}
+
+/**
+ * Os conteúdos do rascunho que têm uma referência a este (ex.: as casas de um consultor), para não o apagar
+ * enquanto é preciso: a build do site falhava. Os ficheiros do próprio item (as fotografias dele) não contam.
+ * Uma referência a uma coleção desconhecida conta se tiver o mesmo id: mais vale avisar a mais do que partir o site.
+ */
+export async function quemUsa(armazem: Armazem, caminho: string, lingua: LinguaPainel = 'pt'): Promise<{ nome: string; seccao: string }[]> {
+  const listas = await Promise.all(config.armazem.pastas.map((p) => armazem.ficheiros(p.replace(/\/+$/, ''), 4)));
+  const textos = new Map(listas.flat().map((f) => [f.caminho, f.texto]));
+  const alvo = semExtensao(caminho);
+  const pasta = colecaoDe(caminho)?.pasta ?? alvo.slice(0, alvo.lastIndexOf('/'));
+  const id = alvo.slice(pasta.length + 1);
+  const donos = new Set<string>();
+  for (const [c, texto] of textos) {
+    const d = dados(c, texto);
+    const colecao = colecaoDe(c);
+    const incerta = colecao !== undefined && referenciasIncertas(colecao).some((campo) => [d[campo]].flat().includes(id));
+    if (incerta || referencias(c, d).some((r) => `${r.pasta}/${r.id}` === alvo)) donos.add(donoDoTexto(c, textos));
+  }
+  donos.delete(caminho);
+  return [...donos].map((c) => descrever(c, 'alterado', dados(c, textos.get(c)), lingua)).map(({ nome, seccao }) => ({ nome, seccao }));
 }
 
 /** O que está partido nesta versão do conteúdo: referências sem destino e páginas com o mesmo endereço. */

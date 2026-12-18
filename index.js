@@ -84,6 +84,10 @@ export default function painel(entrada) {
           rota('/painel/mensagens', './src/rotas/mensagens/index.astro');
           rota('/painel/mensagens/[id]', './src/rotas/mensagens/[id].astro');
         }
+        if (config.utilizadores) {
+          rota('/painel/utilizadores', './src/rotas/utilizadores.astro');
+          rota('/painel/api/utilizadores', './src/rotas/api/utilizadores.ts');
+        }
         // Coleções: as automáticas em /painel/c/<coleção>; as que têm `caminho` também nesse endereço.
         rota('/painel/c/[colecao]', './src/rotas/colecoes/lista.astro');
         rota('/painel/c/[colecao]/[...id]', './src/rotas/colecoes/entrada.astro');
@@ -141,13 +145,16 @@ export default function painel(entrada) {
 
 /**
  * Esquemas JSON das coleções que o Astro gera em .astro/collections (no sync, antes do Vite).
- * Ficam no módulo virtual para o Worker não ter de ler ficheiros. Só entram as coleções com pasta
- * no disco (um esquema antigo de uma coleção que já não existe fica de fora).
+ * Ficam no módulo virtual para o Worker não ter de ler ficheiros. Só entram as coleções com pasta no disco
+ * ou que o Astro ainda conhece: o git não guarda pastas vazias, e apagar a última entrada no painel não pode
+ * fazer falhar a build nem tirar a secção do menu. Um esquema antigo de uma coleção que já não existe fica de fora.
  */
 function lerEsquemas(config, raiz) {
   const pasta = join(raiz, '.astro/collections');
   const esquemas = {};
   if (!existsSync(pasta)) return esquemas;
+  const tipos = join(raiz, '.astro/content.d.ts');
+  const conhecidas = new Set(existsSync(tipos) ? [...readFileSync(tipos, 'utf8').matchAll(/^\s*"([^"]+)": Record</gm)].map((m) => m[1]) : []);
   const { automaticas, excluir, definidas } = config.colecoes;
   const fora = new Set([...excluir, ...(config.textos ? [config.textos.paginas] : []), ...(config.paginas ? [config.paginas.colecao] : [])]);
   for (const ficheiro of readdirSync(pasta)) {
@@ -156,7 +163,7 @@ function lerEsquemas(config, raiz) {
     const pistas = definidas[nome];
     if (fora.has(nome) || (!automaticas && !pistas)) continue;
     const dir = pistas?.pasta ?? `src/content/${nome}`;
-    if (!existsSync(join(raiz, dir))) continue;
+    if (!existsSync(join(raiz, dir)) && !conhecidas.has(nome)) continue;
     let esquema;
     try {
       esquema = JSON.parse(readFileSync(join(pasta, ficheiro), 'utf8'));
@@ -184,7 +191,7 @@ function lerEsquemas(config, raiz) {
     }
   }
   for (const item of config.menu.flatMap((i) => (i && typeof i === 'object' && 'grupo' in i ? i.itens : [i]))) {
-    if (typeof item === 'string' && !['textos', 'mensagens', 'paginas'].includes(item) && !esquemas[item]) {
+    if (typeof item === 'string' && !['textos', 'mensagens', 'paginas', 'utilizadores'].includes(item) && !esquemas[item]) {
       throw new Error(`[painel-astro] painel.config: o menu tem "${item}", que não é uma coleção do site`);
     }
   }

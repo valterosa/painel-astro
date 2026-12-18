@@ -50,7 +50,7 @@ export type Formato = 'yaml' | 'json' | 'md';
 
 export interface Colecao {
   readonly nome: string;
-  readonly pistas: PistaColecao & { apagar: boolean; campos: Record<string, PistaCampo> };
+  readonly pistas: PistaColecao & { campos: Record<string, PistaCampo> };
   /** Endereço da secção no painel. */
   readonly caminho: string;
   readonly pasta: string;
@@ -59,6 +59,7 @@ export interface Colecao {
   readonly miniatura: string | null;
   readonly ordem: string | null;
   readonly unico: string | null;
+  /** Podem apagar-se entradas? (para quem: ver paraPapel) */
   readonly apagar: boolean;
 }
 
@@ -94,6 +95,16 @@ function tipoDoEsquema(no: No): { tipo: TipoCampo; opcoes: string[]; referencia:
   }
   // Objetos, listas de objetos…: não se editam aqui e ficam como estão no ficheiro.
   return { tipo: 'oculto', opcoes: [], referencia: false };
+}
+
+/**
+ * Campos com ids de outra coleção que o painel não sabe qual é: o esquema JSON não o diz, e nem o nome do campo
+ * nem a pista `referencia` ajudam. Inclui as listas de referências, que não se editam no formulário.
+ */
+export function referenciasIncertas(c: Colecao): string[] {
+  const ehReferencia = (no: No | undefined) => !!no?.anyOf?.some((o) => o.properties && 'collection' in o.properties);
+  const props = (esquemas[c.nome]?.properties ?? {}) as Record<string, No>;
+  return Object.keys(props).filter((p) => (ehReferencia(props[p]) || ehReferencia(props[p]?.items)) && !c.campos.some((x) => x.nome === p && x.tipo === 'referencia' && x.referencia));
 }
 
 /** Os campos de uma coleção, pela ordem do esquema; as traduções ficam agarradas ao campo principal. */
@@ -183,7 +194,7 @@ export function colecoes(): Colecao[] {
 }
 
 function montar(nome: string, esquema: (typeof esquemas)[string], valores: readonly Dados[]): Colecao {
-  const pistas = config.colecoes.definidas[nome] ?? { apagar: false, campos: {} };
+  const pistas = config.colecoes.definidas[nome] ?? { campos: {} };
   // A referência e a data de uma listagem são dadas pelo painel: não se editam.
   const doPainel = [pistas.listagem?.referencia?.campo, pistas.listagem?.data];
   const campos = camposDe(esquema, pistas.campos, valores).map((c) => (doPainel.includes(c.nome) ? { ...c, tipo: 'oculto' as const, traducoes: [] } : c));
@@ -198,7 +209,7 @@ function montar(nome: string, esquema: (typeof esquemas)[string], valores: reado
     miniatura: existe(pistas.miniatura) ?? campos.find((c) => c.tipo === 'imagem')?.nome ?? null,
     ordem: existe(pistas.ordem) ?? (campos.some((c) => c.nome === 'ordem' && c.tipo === 'numero') ? 'ordem' : null),
     unico: pistas.unico ?? null,
-    apagar: pistas.apagar,
+    apagar: pistas.apagar !== false && !pistas.unico,
   };
 }
 
@@ -277,10 +288,11 @@ export async function lerColecao(armazem: Armazem, base: Colecao): Promise<Conte
 /**
  * A coleção tal como o editor a edita: os campos `soAdmin` ficam de fora do formulário e mantêm o valor
  * do ficheiro. Numa entrada nova, os obrigatórios aparecem na mesma; sem eles, a build do site falhava.
+ * O editor só apaga entradas com `apagar: true` na config.
  */
 export function paraPapel(c: Colecao, admin: boolean, nova: boolean): Colecao {
   if (admin) return c;
-  return { ...c, campos: c.campos.map((x) => (x.pista.soAdmin && !(nova && x.obrigatorio) ? { ...x, tipo: 'oculto' as const, traducoes: [] } : x)) };
+  return { ...c, apagar: c.apagar && c.pistas.apagar === true, campos: c.campos.map((x) => (x.pista.soAdmin && !(nova && x.obrigatorio) ? { ...x, tipo: 'oculto' as const, traducoes: [] } : x)) };
 }
 
 /** Subpasta de uma entrada ("pt/01" → "pt"; "joao" → ""). */

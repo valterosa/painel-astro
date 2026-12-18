@@ -56,7 +56,7 @@ const BLOCOS = [{ tipo: 'texto', nome: { pt: 'Texto' }, campos: { titulo: { tipo
 const texto = { type: 'string' };
 const ESQUEMAS = {
   equipa: { type: 'object', properties: { nome: texto, foto: texto, nif: texto, bio: texto, bio_en: texto }, required: ['nome', 'nif'] },
-  artigos: { type: 'object', properties: { titulo: texto, autor: { anyOf: [texto, { type: 'object', properties: { id: texto, collection: texto } }] } }, required: ['titulo'] },
+  artigos: { type: 'object', properties: { titulo: texto, autor: { anyOf: [texto, { type: 'object', properties: { id: texto, collection: texto } }] }, revisores: { type: 'array', items: { anyOf: [texto, { type: 'object', properties: { id: texto, collection: texto } }] } } }, required: ['titulo'] },
   tecnica: { type: 'object', properties: { chave: texto } },
   barcos: {
     type: 'object',
@@ -69,6 +69,8 @@ const ESQUEMAS = {
   },
 };
 const MODULOS = {
+  // As ligações do Worker (D1…): cada teste põe as suas em globalThis.__painelLigacoes.
+  'cloudflare:workers': 'export const env = (globalThis.__painelLigacoes ??= {});',
   'astro:middleware': 'export const defineMiddleware = (f) => f;',
   'astro:env/server': `export let ${VARIAVEIS.join(', ')};\nexport function definir(v) { ${VARIAVEIS.map((n) => `${n} = v.${n};`).join(' ')} }`,
   'virtual:painel/config': `export const config = ${JSON.stringify(config)};\nexport const ficheirosPaginas = {};\nexport const esquemas = ${JSON.stringify(ESQUEMAS)};`,

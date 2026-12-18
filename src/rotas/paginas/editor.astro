@@ -7,7 +7,7 @@
 import Painel from '../../ui/Painel.astro';
 import EstadoItem from '../../ui/EstadoItem.astro';
 import { obterArmazem } from '../../nucleo/armazem';
-import { config, interfacePainel } from '../../nucleo/config';
+import { config, ehAdmin, interfacePainel } from '../../nucleo/config';
 import { itensSeguros } from '../../nucleo/itens';
 import { avisoDoUrl, estadoSeguro } from '../../nucleo/pagina';
 import { DEFS, ficheiroPagina, lerPagina, lerPaginas } from '../../nucleo/paginas';
@@ -138,6 +138,15 @@ const nome = String(pagina.dados._nome ?? id);
         </div>
         <div data-pg-painel="pagina" hidden>
           <div class="ed-campos" data-pg-campos-pagina></div>
+          {
+            ehAdmin(Astro.locals) && !pagina.dados._fixa && (
+              <form method="post" action="/painel/paginas" class="pg-apagar" data-confirmar={t('pag.apagarConfirmar', { nome })}>
+                <input type="hidden" name="__acao" value="apagar" />
+                <input type="hidden" name="id" value={id} />
+                <button class="btn btn-perigo" type="submit">{t('pag.apagarPagina')}</button>
+              </form>
+            )
+          }
         </div>
       </aside>
     </div>
