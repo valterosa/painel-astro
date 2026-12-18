@@ -2,7 +2,7 @@
 
 Pacote: **painel-astro** (`valterosa/painel-astro`), versão atual **v0.9.0**.
 Primeiro cliente: **Reis Living Solutions** (`/Users/valter/Documents/reis-living-solutions/reis-site`, repo `valterosa/reis-site`).
-Última revisão: 17 de dezembro de 2026.
+Última revisão: 18 de dezembro de 2026.
 
 Este ficheiro diz para onde vamos e porquê. Como se instala e configura está no [README.md](README.md). Pedidos, bugs e registo de versões estão no Notion.
 
@@ -14,7 +14,7 @@ Este ficheiro diz para onde vamos e porquê. Como se instala e configura está n
 | 2. Formulários automáticos | Feita (v0.2.0 e v0.2.1). Menu lateral na v0.3.0. |
 | 3. Construtor de páginas | Feita (v0.4.0). Reis em produção com páginas em blocos. Testada em 16/12/2026. |
 | 4A. Segurança e RGPD | Em curso: alta prioridade feita no pacote (v0.5.0) e GitHub App (v0.6.0), cabeçalhos de segurança (v0.7.0), HTML nos `.md` (v0.8.0), chaves do Access (v0.8.1), testes automáticos e dependências (v0.8.2). **Antes de abrir a Reis ao público.** |
-| 4B. Publicação por item e papéis | Em uso na Reis (v0.9.0), testada em produção. Falta definir `PAINEL_ADMINS` na Reis. |
+| 4B. Publicação por item e papéis | Feita (v0.9.0). Em uso na Reis, com os papéis testados em produção em 18/12/2026. |
 | 4C. Módulo de listagens | Por começar |
 | 4D. Módulo de blog | Por começar |
 | 4E. Extras | Por começar |
@@ -185,14 +185,14 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 **Pronto quando:** os testes passam; gravar ou publicar fora das pastas de conteúdo dá erro; uma mensagem fora do prazo desaparece sem ninguém abrir o painel; e `/painel` continua a pedir login depois de o resto da Reis ficar público.
 
-### Fase 4B: publicação por item e papéis
+### Fase 4B: publicação por item e papéis (feita)
 
 - [x] Estado por item na lista: publicado, alterado, novo, apagado.
 - [x] Publicar e descartar só um item (ver §4.5), também numa página "Por publicar" com tudo o que está no rascunho.
 - [x] Papéis: **administrador** (eu) e **editor** (cliente), pela variável `PAINEL_ADMINS`. O editor não apaga páginas, não reverte nem mexe no que a config marca com `soAdmin`.
 - [x] Histórico: ver publicações anteriores e reverter (só o administrador).
 - [x] Instalar a v0.9.0 na Reis: `itens` na config para os Imóveis levarem as fotografias, e `EstadoItem` na lista e na ficha.
-- [ ] Definir `PAINEL_ADMINS` no Worker da Reis e confirmar em produção o que o editor não pode fazer.
+- [x] Definir `PAINEL_ADMINS` no Worker da Reis e confirmar em produção o que o editor não pode fazer (18/12/2026).
 - [x] Testar em produção na Reis (17/12/2026): publicada uma casa com outra em rascunho, descartada a segunda e revertida a publicação.
 
 **Pronto quando:** com um artigo a meio e uma casa pronta, o cliente publica a casa e o artigo continua em rascunho.
