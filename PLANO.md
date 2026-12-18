@@ -172,8 +172,8 @@ Núcleo, login, rascunho, textos, mensagens e formulários automáticos. Detalhe
 
 **Alta prioridade**
 - [x] `armazem/github.ts`: recusar caminhos fora de `armazem.pastas`, ao gravar **e** ao publicar.
-- [x] Limpeza das mensagens antigas com um Cron Trigger diário (`painel-astro/worker`). Ligada na Reis desde a v0.5.0; falta confirmar a primeira execução.
-- [x] Receção de formulários no pacote (`painel-astro/formularios`): Turnstile, validação, limites de tamanho e de pedidos. Na Reis desde a v0.5.0; falta ligar o Turnstile.
+- [x] Limpeza das mensagens antigas com um Cron Trigger diário (`painel-astro/worker`). Ligada na Reis desde a v0.5.0; execução das 4h UTC confirmada em produção em 18/12/2026.
+- [x] Receção de formulários no pacote (`painel-astro/formularios`): Turnstile, validação, limites de tamanho e de pedidos. Na Reis desde a v0.5.0, com o Turnstile ligado e testado em produção em 18/12/2026.
 
 **Média e baixa prioridade**
 - [x] GitHub App com tokens de uma hora, em vez do token de longa duração (que continua a funcionar). Na Reis desde 17/12/2026, testada em produção (v0.6.0).
